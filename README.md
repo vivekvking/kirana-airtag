@@ -90,8 +90,13 @@ category directly in the category field to create it with the item. Save each
 brand/type combination as a separate item. Existing items have **Edit category,
 brand & type** and **Set available** controls.
 
-**Add demo examples** imports Mother Dairy low-fat/high-fat milk, whole wheat bread
-and Amul butter into Dairy & bread. This is opt-in sample stock; adjust quantities
+**Add demo examples** imports a broad demo catalogue: Mother Dairy milk, bread,
+butter, paneer, curd and other dairy; potatoes/aloo, onions/pyaz, tomatoes; fruit;
+chocolates, biscuits and snacks; multiple cold-drink brands; whey/plant protein,
+soy chunks, roasted chana, peanut butter and protein bars. Products include sample
+quantities, demo prices and English/Hindi/Hinglish aliases. Packet/bottle/bar stock
+counts refer to the exact displayed pack size. Generic protein requests need a type
+or flavour choice; no automatic substitution is configured. This is opt-in sample stock; adjust quantities
 to your shelves. Repeating the import never replenishes or replaces existing items.
 Existing starter items are categorized automatically without changing their stock;
 other legacy items appear under Uncategorized until edited.

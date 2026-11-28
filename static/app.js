@@ -133,7 +133,7 @@ $('#inventory-search').oninput = renderInventory;
 $('#category-filter').onchange = renderInventory;
 $('#add-examples').onclick = async () => {
   const button = $('#add-examples'); button.disabled = true; showError('');
-  try { inventory = await post('/api/inventory/examples', {}); renderInventory(); $('#inventory-notice').textContent = 'Demo examples added: Mother Dairy low-fat and high-fat milk, whole wheat bread and Amul butter. Existing quantities were preserved.'; }
+  try { inventory = await post('/api/inventory/examples', {}); renderInventory(); $('#inventory-notice').textContent = 'Demo products added across vegetables, fruits, dairy, chocolates, snacks, drinks and protein. Existing quantities were preserved.'; }
   catch(error) { showError(error.message); } finally { button.disabled = false; }
 };
 async function loadInventory() { try { inventory = await api('/api/inventory'); renderInventory(); } catch(error) { showError(error.message); } }

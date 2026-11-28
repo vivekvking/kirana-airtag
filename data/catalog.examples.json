@@ -58,5 +58,719 @@
     "description": "Demo example stock. Adjust to match your shelves.",
     "price": 60,
     "price_source": "demo"
+  },
+  {
+    "sku": "potatoes",
+    "name": "Potatoes (Aloo)",
+    "brand": null,
+    "variant": "Regular",
+    "category": "Vegetables & herbs",
+    "unit": "kg",
+    "stock": 30,
+    "price": 30,
+    "price_source": "demo",
+    "aliases": [
+      "potato",
+      "potatoes",
+      "aloo",
+      "aalu",
+      "आलू"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "onions",
+    "name": "Onions (Pyaz)",
+    "brand": null,
+    "variant": "Red onion",
+    "category": "Vegetables & herbs",
+    "unit": "kg",
+    "stock": 25,
+    "price": 35,
+    "price_source": "demo",
+    "aliases": [
+      "onion",
+      "onions",
+      "pyaz",
+      "pyaaz",
+      "प्याज"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "tomatoes",
+    "name": "Tomatoes",
+    "brand": null,
+    "variant": "Fresh",
+    "category": "Vegetables & herbs",
+    "unit": "kg",
+    "stock": 20,
+    "price": 40,
+    "price_source": "demo",
+    "aliases": [
+      "tomato",
+      "tomatoes",
+      "tamatar",
+      "टमाटर"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "cucumber",
+    "name": "Cucumber",
+    "brand": null,
+    "variant": "Fresh",
+    "category": "Vegetables & herbs",
+    "unit": "kg",
+    "stock": 10,
+    "price": 35,
+    "price_source": "demo",
+    "aliases": [
+      "cucumber",
+      "kheera",
+      "खीरा"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "bananas",
+    "name": "Bananas",
+    "brand": null,
+    "variant": "Regular",
+    "category": "Fruits",
+    "unit": "piece",
+    "stock": 60,
+    "price": 7,
+    "price_source": "demo",
+    "aliases": [
+      "banana",
+      "bananas",
+      "kela",
+      "kele",
+      "केला"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "apples",
+    "name": "Apples",
+    "brand": null,
+    "variant": "Regular",
+    "category": "Fruits",
+    "unit": "kg",
+    "stock": 15,
+    "price": 160,
+    "price_source": "demo",
+    "aliases": [
+      "apple",
+      "apples",
+      "seb",
+      "सेब"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "oranges",
+    "name": "Oranges",
+    "brand": null,
+    "variant": "Regular",
+    "category": "Fruits",
+    "unit": "kg",
+    "stock": 15,
+    "price": 80,
+    "price_source": "demo",
+    "aliases": [
+      "orange",
+      "oranges",
+      "santra",
+      "संतरा"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "grapes",
+    "name": "Grapes",
+    "brand": null,
+    "variant": "Green",
+    "category": "Fruits",
+    "unit": "kg",
+    "stock": 10,
+    "price": 100,
+    "price_source": "demo",
+    "aliases": [
+      "grape",
+      "grapes",
+      "angoor",
+      "अंगूर"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "papaya",
+    "name": "Papaya",
+    "brand": null,
+    "variant": "Fresh",
+    "category": "Fruits",
+    "unit": "kg",
+    "stock": 10,
+    "price": 50,
+    "price_source": "demo",
+    "aliases": [
+      "papaya",
+      "papita",
+      "पपीता"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "paneer",
+    "name": "Paneer",
+    "brand": null,
+    "variant": "Fresh · sold by weight",
+    "category": "Dairy & bread",
+    "unit": "kg",
+    "stock": 8,
+    "price": 360,
+    "price_source": "demo",
+    "aliases": [
+      "paneer",
+      "पनीर"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "curd",
+    "name": "Curd (Dahi)",
+    "brand": null,
+    "variant": "Plain · sold by weight",
+    "category": "Dairy & bread",
+    "unit": "kg",
+    "stock": 10,
+    "price": 100,
+    "price_source": "demo",
+    "aliases": [
+      "curd",
+      "dahi",
+      "दही",
+      "yogurt"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "amul-cheese-slices",
+    "name": "Amul Cheese Slices",
+    "brand": "Amul",
+    "variant": "200 g pack",
+    "category": "Dairy & bread",
+    "unit": "packet",
+    "stock": 15,
+    "price": 140,
+    "price_source": "demo",
+    "aliases": [
+      "amul cheese slices",
+      "cheese slices"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "buttermilk",
+    "name": "Buttermilk (Chaas)",
+    "brand": null,
+    "variant": "200 ml pack",
+    "category": "Dairy & bread",
+    "unit": "packet",
+    "stock": 24,
+    "price": 15,
+    "price_source": "demo",
+    "aliases": [
+      "buttermilk",
+      "chaas",
+      "छाछ"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "lassi",
+    "name": "Sweet Lassi",
+    "brand": null,
+    "variant": "200 ml pack",
+    "category": "Dairy & bread",
+    "unit": "packet",
+    "stock": 20,
+    "price": 25,
+    "price_source": "demo",
+    "aliases": [
+      "lassi",
+      "sweet lassi",
+      "लस्सी"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "ghee",
+    "name": "Ghee",
+    "brand": null,
+    "variant": "500 ml jar",
+    "category": "Dairy & bread",
+    "unit": "bottle",
+    "stock": 12,
+    "price": 320,
+    "price_source": "demo",
+    "aliases": [
+      "ghee",
+      "घी"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "dairy-milk",
+    "name": "Cadbury Dairy Milk",
+    "brand": "Cadbury",
+    "variant": "Plain · 24 g bar",
+    "category": "Chocolates",
+    "unit": "piece",
+    "stock": 30,
+    "price": 30,
+    "price_source": "demo",
+    "aliases": [
+      "dairy milk",
+      "cadbury dairy milk"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "kitkat",
+    "name": "Nestle KitKat",
+    "brand": "Nestle",
+    "variant": "4-finger bar",
+    "category": "Chocolates",
+    "unit": "piece",
+    "stock": 30,
+    "price": 30,
+    "price_source": "demo",
+    "aliases": [
+      "kitkat",
+      "kit kat"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "five-star",
+    "name": "Cadbury 5 Star",
+    "brand": "Cadbury",
+    "variant": "Single bar",
+    "category": "Chocolates",
+    "unit": "piece",
+    "stock": 25,
+    "price": 20,
+    "price_source": "demo",
+    "aliases": [
+      "5 star",
+      "five star",
+      "cadbury 5 star"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "snickers",
+    "name": "Snickers",
+    "brand": "Snickers",
+    "variant": "Single bar",
+    "category": "Chocolates",
+    "unit": "piece",
+    "stock": 20,
+    "price": 50,
+    "price_source": "demo",
+    "aliases": [
+      "snickers"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "lays-classic",
+    "name": "Lays Classic Salted Chips",
+    "brand": "Lays",
+    "variant": "Classic salted · 50 g",
+    "category": "Noodles & snacks",
+    "unit": "packet",
+    "stock": 30,
+    "price": 20,
+    "price_source": "demo",
+    "aliases": [
+      "lays classic",
+      "lays salted",
+      "salted chips"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "lays-magic-masala",
+    "name": "Lays Magic Masala Chips",
+    "brand": "Lays",
+    "variant": "Magic masala · 50 g",
+    "category": "Noodles & snacks",
+    "unit": "packet",
+    "stock": 25,
+    "price": 20,
+    "price_source": "demo",
+    "aliases": [
+      "lays magic masala",
+      "magic masala chips"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "kurkure-masala",
+    "name": "Kurkure Masala Munch",
+    "brand": "Kurkure",
+    "variant": "Masala · 80 g",
+    "category": "Noodles & snacks",
+    "unit": "packet",
+    "stock": 25,
+    "price": 20,
+    "price_source": "demo",
+    "aliases": [
+      "kurkure",
+      "kurkure masala munch"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "bhujiya",
+    "name": "Haldiram Bhujiya",
+    "brand": "Haldiram",
+    "variant": "200 g pack",
+    "category": "Noodles & snacks",
+    "unit": "packet",
+    "stock": 20,
+    "price": 55,
+    "price_source": "demo",
+    "aliases": [
+      "bhujiya",
+      "bhujia",
+      "haldiram bhujiya"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "parle-g",
+    "name": "Parle-G Biscuits",
+    "brand": "Parle",
+    "variant": "80 g pack",
+    "category": "Noodles & snacks",
+    "unit": "packet",
+    "stock": 40,
+    "price": 10,
+    "price_source": "demo",
+    "aliases": [
+      "parle g",
+      "parle-g",
+      "पारले जी"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "oreo",
+    "name": "Oreo Chocolate Biscuits",
+    "brand": "Cadbury",
+    "variant": "120 g pack",
+    "category": "Noodles & snacks",
+    "unit": "packet",
+    "stock": 20,
+    "price": 35,
+    "price_source": "demo",
+    "aliases": [
+      "oreo",
+      "oreo biscuits"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "popcorn",
+    "name": "Salted Popcorn",
+    "brand": null,
+    "variant": "Ready-to-eat · 50 g",
+    "category": "Noodles & snacks",
+    "unit": "packet",
+    "stock": 20,
+    "price": 25,
+    "price_source": "demo",
+    "aliases": [
+      "popcorn",
+      "salted popcorn"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "coca-cola",
+    "name": "Coca-Cola",
+    "brand": "Coca-Cola",
+    "variant": "Cola · 500 ml",
+    "category": "Beverages",
+    "unit": "bottle",
+    "stock": 24,
+    "price": 40,
+    "price_source": "demo",
+    "aliases": [
+      "coca cola",
+      "coca-cola",
+      "coke"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "pepsi",
+    "name": "Pepsi",
+    "brand": "Pepsi",
+    "variant": "Cola · 500 ml",
+    "category": "Beverages",
+    "unit": "bottle",
+    "stock": 24,
+    "price": 40,
+    "price_source": "demo",
+    "aliases": [
+      "pepsi"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "sprite",
+    "name": "Sprite",
+    "brand": "Sprite",
+    "variant": "Lemon-lime · 500 ml",
+    "category": "Beverages",
+    "unit": "bottle",
+    "stock": 24,
+    "price": 40,
+    "price_source": "demo",
+    "aliases": [
+      "sprite"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "thums-up",
+    "name": "Thums Up",
+    "brand": "Thums Up",
+    "variant": "Cola · 500 ml",
+    "category": "Beverages",
+    "unit": "bottle",
+    "stock": 24,
+    "price": 40,
+    "price_source": "demo",
+    "aliases": [
+      "thums up",
+      "thumbs up"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "fanta",
+    "name": "Fanta",
+    "brand": "Fanta",
+    "variant": "Orange · 500 ml",
+    "category": "Beverages",
+    "unit": "bottle",
+    "stock": 20,
+    "price": 40,
+    "price_source": "demo",
+    "aliases": [
+      "fanta"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "maaza",
+    "name": "Maaza",
+    "brand": "Maaza",
+    "variant": "Mango drink · 600 ml",
+    "category": "Beverages",
+    "unit": "bottle",
+    "stock": 20,
+    "price": 45,
+    "price_source": "demo",
+    "aliases": [
+      "maaza",
+      "mango drink"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "water",
+    "name": "Packaged Drinking Water",
+    "brand": null,
+    "variant": "1 L bottle",
+    "category": "Beverages",
+    "unit": "bottle",
+    "stock": 36,
+    "price": 20,
+    "price_source": "demo",
+    "aliases": [
+      "water",
+      "mineral water",
+      "pani",
+      "पानी"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "whey-chocolate",
+    "name": "Whey Protein Powder - Chocolate",
+    "brand": null,
+    "variant": "Chocolate · 500 g pack",
+    "category": "Protein foods & supplements",
+    "unit": "packet",
+    "stock": 8,
+    "price": 1200,
+    "price_source": "demo",
+    "aliases": [
+      "chocolate whey protein",
+      "whey protein chocolate"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "whey-vanilla",
+    "name": "Whey Protein Powder - Vanilla",
+    "brand": null,
+    "variant": "Vanilla · 500 g pack",
+    "category": "Protein foods & supplements",
+    "unit": "packet",
+    "stock": 8,
+    "price": 1200,
+    "price_source": "demo",
+    "aliases": [
+      "vanilla whey protein",
+      "whey protein vanilla"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "plant-protein",
+    "name": "Plant Protein Powder",
+    "brand": null,
+    "variant": "Unflavoured · 500 g pack",
+    "category": "Protein foods & supplements",
+    "unit": "packet",
+    "stock": 8,
+    "price": 1000,
+    "price_source": "demo",
+    "aliases": [
+      "plant protein",
+      "plant protein powder",
+      "vegan protein"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "soy-chunks",
+    "name": "Soy Chunks",
+    "brand": null,
+    "variant": "200 g pack",
+    "category": "Protein foods & supplements",
+    "unit": "packet",
+    "stock": 20,
+    "price": 50,
+    "price_source": "demo",
+    "aliases": [
+      "soy chunks",
+      "soya chunks",
+      "soya badi"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "roasted-chana",
+    "name": "Roasted Chana",
+    "brand": null,
+    "variant": "200 g pack",
+    "category": "Protein foods & supplements",
+    "unit": "packet",
+    "stock": 20,
+    "price": 60,
+    "price_source": "demo",
+    "aliases": [
+      "roasted chana",
+      "bhuna chana"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "peanut-butter",
+    "name": "Peanut Butter",
+    "brand": null,
+    "variant": "Unsweetened · 400 g jar",
+    "category": "Protein foods & supplements",
+    "unit": "bottle",
+    "stock": 12,
+    "price": 180,
+    "price_source": "demo",
+    "aliases": [
+      "peanut butter"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "roasted-peanuts",
+    "name": "Roasted Peanuts",
+    "brand": null,
+    "variant": "Salted · 200 g pack",
+    "category": "Protein foods & supplements",
+    "unit": "packet",
+    "stock": 20,
+    "price": 50,
+    "price_source": "demo",
+    "aliases": [
+      "roasted peanuts",
+      "peanuts",
+      "moongfali"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "protein-bar-chocolate",
+    "name": "Chocolate Protein Bar",
+    "brand": null,
+    "variant": "Chocolate · 50 g bar",
+    "category": "Protein bars",
+    "unit": "piece",
+    "stock": 24,
+    "price": 100,
+    "price_source": "demo",
+    "aliases": [
+      "chocolate protein bar"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "protein-bar-peanut",
+    "name": "Peanut Protein Bar",
+    "brand": null,
+    "variant": "Peanut · 50 g bar",
+    "category": "Protein bars",
+    "unit": "piece",
+    "stock": 24,
+    "price": 100,
+    "price_source": "demo",
+    "aliases": [
+      "peanut protein bar",
+      "peanut butter protein bar"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
+  },
+  {
+    "sku": "protein-bar-almond",
+    "name": "Almond Protein Bar",
+    "brand": null,
+    "variant": "Almond · 50 g bar",
+    "category": "Protein bars",
+    "unit": "piece",
+    "stock": 20,
+    "price": 110,
+    "price_source": "demo",
+    "aliases": [
+      "almond protein bar"
+    ],
+    "description": "Synthetic demo product and sample price/quantity; adjust to match your shelves. Pack size is descriptive."
   }
 ]

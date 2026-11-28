@@ -61,8 +61,11 @@ payment collection and tax billing integrations remain out of scope.
   pack size, quantity, stock unit, and aliases. Each brand/type is a separate SKU.
   Category, brand, and type can be edited on existing items. New categories are
   created with items; empty standalone categories are not persisted.
-- An explicit demo-import button adds Mother Dairy low-fat/high-fat milk, bread,
-  and butter. Never silently add sample stock to an existing store.
+- The demo-import catalogue includes 47 optional sample SKUs: milk/bread/butter,
+  vegetables, fruit, paneer/curd/other dairy, chocolates/snacks, multiple cold-drink
+  brands, whey/plant protein and protein foods, and three protein-bar flavours.
+  All quantities/prices/pack sizes are synthetic demo choices, not verified current
+  market prices or brand pack specifications. Only import on user request/button.
 - Respect explicit brands, variants, and sizes. Do not replace unavailable or
   unknown products without customer agreement. Ambiguous counts need questions.
 
@@ -314,3 +317,24 @@ for brands; a follow-up live reply check returned exactly "We don't have paneer 
 potatoes. Remove them and continue?" No new voice or browser capture checks ran.
 The local app was restarted to load the changes.
 Existing chat history is preserved; new reply behavior applies to future messages.
+
+
+### 2026-11-28 — broader demo inventory
+
+Added 43 requested products to data/catalog.examples.json and imported them into
+the running app through POST /api/inventory/examples. Inventory now has 57 products.
+Categories cover vegetables (aloo/pyaz/tomato/cucumber), five fruits, paneer/curd/
+cheese/chaas/lassi/ghee, four chocolates, seven snacks, seven drinks, seven protein
+foods/powders and three protein bars. Products have sample stock, INR unit prices,
+explicit variants/pack sizes and aliases; no nutritional claims or new automatic
+substitutions. All existing SKU stock capacities were compared before/after import
+and preserved. No order data was modified.
+
+Updated the import success text in static/app.js and public catalogue description
+in README.md. Runtime changes belong in data/inventory.json. Validation: live local
+inventory API returned 43 added / 57 total; all pre-existing stock values preserved;
+45 automated tests passed; node --check static/app.js passed. No live-model, market
+price, pack-specification, or browser checks ran for this data expansion. New
+installations can import the expanded examples with Add demo examples; repeated
+imports retain existing stock. Existing conversations retain their history and
+need a new message to re-evaluate newly available products.
