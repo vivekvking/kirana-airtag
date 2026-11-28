@@ -7,7 +7,7 @@ from urllib.parse import urlparse, parse_qs
 
 from parser import DEFAULT_MODEL, ExtractionError
 import inventory
-from orders import process_message, ConflictError, NoOrderError
+from orders import process_message, confirm_order, ConflictError, NoOrderError
 import storage
 import voice
 
@@ -79,7 +79,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError("Provide a JSON object.")
             is_followup = path.startswith("/api/orders/") and path.endswith("/messages")
-            if path == "/api/orders" or is_followup:
+            if path in ("/api/orders", "/api/chats") or is_followup:
                 message = data.get("message", "")
                 name = data.get("customer_name", "")
                 if not isinstance(message, str) or not 1 <= len(message.strip()) <= 5000:
@@ -90,8 +90,11 @@ class Handler(BaseHTTPRequestHandler):
                 if source not in ("text", "voice"):
                     raise ValueError("Invalid message source.")
                 order_id = path.removeprefix("/api/orders/").removesuffix("/messages") if is_followup else None
-                order = process_message(message.strip(), name, order_id, source)
+                order = process_message(message.strip(), name, order_id, source, preview_only=path == "/api/chats")
                 return self.respond(200 if is_followup else 201, order)
+            if path.startswith("/api/orders/") and path.endswith("/confirm"):
+                order_id = path.removeprefix("/api/orders/").removesuffix("/confirm")
+                return self.respond(200, confirm_order(order_id, data.get("revision")))
             if path == "/api/inventory":
                 return self.respond(200, inventory.set_available(data.get("sku"), data.get("available")))
             if path == "/api/inventory/metadata":

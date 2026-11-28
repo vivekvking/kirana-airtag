@@ -10,7 +10,9 @@
     "aliases": [
       "mother dairy low-fat milk"
     ],
-    "description": "Demo example stock. Adjust to match your shelves."
+    "description": "Demo example stock. Adjust to match your shelves.",
+    "price": 56,
+    "price_source": "demo"
   },
   {
     "sku": "mother-dairy-high-fat",
@@ -23,32 +25,38 @@
     "aliases": [
       "mother dairy high-fat milk"
     ],
-    "description": "Demo example stock. Adjust to match your shelves."
+    "description": "Demo example stock. Adjust to match your shelves.",
+    "price": 72,
+    "price_source": "demo"
   },
   {
     "sku": "bread-whole-wheat",
     "name": "Whole Wheat Bread",
     "brand": "Demo Bakery",
-    "variant": "Whole wheat \u00b7 400 g",
+    "variant": "Whole wheat · 400 g",
     "category": "Dairy & bread",
     "unit": "packet",
     "stock": 8,
     "aliases": [
       "whole wheat bread"
     ],
-    "description": "Demo example stock. Adjust to match your shelves."
+    "description": "Demo example stock. Adjust to match your shelves.",
+    "price": 50,
+    "price_source": "demo"
   },
   {
     "sku": "amul-butter",
     "name": "Amul Butter",
     "brand": "Amul",
-    "variant": "Salted \u00b7 100 g",
+    "variant": "Salted · 100 g",
     "category": "Dairy & bread",
     "unit": "packet",
     "stock": 6,
     "aliases": [
       "amul butter"
     ],
-    "description": "Demo example stock. Adjust to match your shelves."
+    "description": "Demo example stock. Adjust to match your shelves.",
+    "price": 60,
+    "price_source": "demo"
   }
 ]

@@ -129,6 +129,20 @@ class APITests(unittest.TestCase):
         self.assertEqual(self.request("/api/orders", {"message": "rice"})[0], 502)
         self.assertEqual(storage.list_orders(), [])
 
+    @patch("orders.extract_order", return_value=(extraction(), "mock-open-model"))
+    @patch("orders.compose_reply", return_value="Review the list")
+    def test_chat_preview_and_confirmation_endpoint(self, reply, extract):
+        status, draft = self.request("/api/chats", {"message":"2 kg atta", "source":"voice"})
+        self.assertEqual(status,201)
+        self.assertFalse(draft["submitted"])
+        self.assertEqual(draft["allocations"],{})
+        status, confirmed = self.request(f"/api/orders/{draft['id']}/confirm", {"revision":draft["revision"]})
+        self.assertEqual(status,200)
+        self.assertTrue(confirmed["submitted"])
+        self.assertEqual(confirmed["invoice"]["total_paise"],9000)
+        status, duplicate = self.request(f"/api/orders/{draft['id']}/confirm", {"revision":draft["revision"]})
+        self.assertEqual(duplicate["invoice"],confirmed["invoice"])
+
     def test_bad_requests_and_private_files(self):
         for message in (" ", 123, "x" * 5001):
             self.assertEqual(self.request("/api/orders", {"message": message})[0], 400)

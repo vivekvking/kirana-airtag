@@ -14,7 +14,9 @@
     ],
     "description": "Store default milk; sold per litre. Generic milk means full cream, never toned.",
     "category": "Dairy & bread",
-    "variant": "Full cream"
+    "variant": "Full cream",
+    "price": 68,
+    "price_source": "demo"
   },
   {
     "sku": "milk-toned",
@@ -29,7 +31,9 @@
     ],
     "description": "Explicitly requested toned milk; sold per litre.",
     "category": "Dairy & bread",
-    "variant": "Toned"
+    "variant": "Toned",
+    "price": 56,
+    "price_source": "demo"
   },
   {
     "sku": "maggi-basic",
@@ -45,7 +49,9 @@
     ],
     "description": "Basic single packet, 70 g. Generic Maggi means this product. Never switch to another flavour or brand.",
     "category": "Noodles & snacks",
-    "variant": "Masala · 70 g"
+    "variant": "Masala · 70 g",
+    "price": 15,
+    "price_source": "demo"
   },
   {
     "sku": "campa-cola",
@@ -61,7 +67,9 @@
     ],
     "description": "Store default 500 ml bottle. Generic Campa means this Campa Cola bottle.",
     "category": "Beverages",
-    "variant": "Cola · 500 ml"
+    "variant": "Cola · 500 ml",
+    "price": 20,
+    "price_source": "demo"
   },
   {
     "sku": "atta",
@@ -77,7 +85,9 @@
     ],
     "description": "Loose wheat flour, per kg.",
     "category": "Grains & staples",
-    "variant": "Wheat flour"
+    "variant": "Wheat flour",
+    "price": 45,
+    "price_source": "demo"
   },
   {
     "sku": "sugar",
@@ -93,7 +103,9 @@
     ],
     "description": "Loose sugar, per kg.",
     "category": "Grains & staples",
-    "variant": "Regular"
+    "variant": "Regular",
+    "price": 44,
+    "price_source": "demo"
   },
   {
     "sku": "rice",
@@ -108,7 +120,9 @@
     ],
     "description": "Store default regular rice, per kg; not basmati.",
     "category": "Grains & staples",
-    "variant": "Regular"
+    "variant": "Regular",
+    "price": 60,
+    "price_source": "demo"
   },
   {
     "sku": "toor-dal",
@@ -124,7 +138,9 @@
     ],
     "description": "Toor/arhar dal, per kg; ask for dal type if unspecified.",
     "category": "Pulses",
-    "variant": "Toor / arhar"
+    "variant": "Toor / arhar",
+    "price": 140,
+    "price_source": "demo"
   },
   {
     "sku": "eggs",
@@ -141,7 +157,9 @@
     ],
     "description": "Regular eggs, sold individually; 1 dozen = 12 eggs.",
     "category": "Eggs",
-    "variant": "Regular"
+    "variant": "Regular",
+    "price": 7,
+    "price_source": "demo"
   },
   {
     "sku": "coriander",
@@ -156,7 +174,9 @@
     ],
     "description": "Fresh coriander bunch. Initially out of stock for the demo.",
     "category": "Vegetables & herbs",
-    "variant": "Fresh"
+    "variant": "Fresh",
+    "price": 15,
+    "price_source": "demo"
   },
   {
     "sku": "mother-dairy-low-fat",
@@ -169,7 +189,9 @@
     "aliases": [
       "mother dairy low-fat milk"
     ],
-    "description": "Demo example stock. Adjust to match your shelves."
+    "description": "Demo example stock. Adjust to match your shelves.",
+    "price": 56,
+    "price_source": "demo"
   },
   {
     "sku": "mother-dairy-high-fat",
@@ -182,7 +204,9 @@
     "aliases": [
       "mother dairy high-fat milk"
     ],
-    "description": "Demo example stock. Adjust to match your shelves."
+    "description": "Demo example stock. Adjust to match your shelves.",
+    "price": 72,
+    "price_source": "demo"
   },
   {
     "sku": "bread-whole-wheat",
@@ -195,7 +219,9 @@
     "aliases": [
       "whole wheat bread"
     ],
-    "description": "Demo example stock. Adjust to match your shelves."
+    "description": "Demo example stock. Adjust to match your shelves.",
+    "price": 50,
+    "price_source": "demo"
   },
   {
     "sku": "amul-butter",
@@ -208,6 +234,8 @@
     "aliases": [
       "amul butter"
     ],
-    "description": "Demo example stock. Adjust to match your shelves."
+    "description": "Demo example stock. Adjust to match your shelves.",
+    "price": 60,
+    "price_source": "demo"
   }
 ]

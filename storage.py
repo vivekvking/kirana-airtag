@@ -58,6 +58,8 @@ def update_status(order_id, status):
         raise ValueError("Invalid order status.")
     with LOCK:
         order = read_order(order_id)
+        if order.get("submitted") is False and status != "cancelled":
+            raise ValueError("The customer must confirm this draft before fulfilment.")
         if order.get("availability_status") and order["availability_status"] != "ready" and status != "cancelled":
             raise ValueError("Resolve this draft with the customer before changing fulfilment status.")
         if order["status"] == "cancelled" and status != "cancelled":

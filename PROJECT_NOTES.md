@@ -19,8 +19,9 @@ and replies with confirmation or clarification questions. The owner sees orders
 and manages inventory. Customer replies resolve the same draft, not a new order.
 
 The backend is Python, the browser uses plain HTML/CSS/JavaScript, and durable
-state is JSON in `data/`. No login, database, OCR, priced billing, real WhatsApp
-integration, external messaging, or deployment has been requested.
+state is JSON in `data/`. No login, database, OCR, real WhatsApp integration, external messaging, or deployment
+has been requested. Text demo invoices with inventory prices are now in scope;
+payment collection and tax billing integrations remain out of scope.
 
 ## User requirements and accepted decisions
 
@@ -33,8 +34,24 @@ integration, external messaging, or deployment has been requested.
   allowed alternative. No local model runtime is part of the final design.
 - Local `faster-whisper` was initially implemented, then replaced after the user
   clarified the preference for OpenRouter-hosted voice. Do not reintroduce it.
-- Record/upload → hosted transcription → editable text → explicit send → the
-  same order flow. Do not automatically submit a transcript as an order.
+- Updated voice flow: record → explicit Send voice (or automatic stop at 90 seconds),
+  or upload → hosted transcription → immediate draft extraction. No transcript is
+  shown in the customer chat/composer. Voice bubbles offer session-only playback;
+  raw audio remains in browser memory and is never persisted by the app.
+- Customer replies are brief (model replies capped at 60 words / 420 characters,
+  prompted for two short sentences). Missing products are stated upfront, followed
+  by one short question; do not recap available items or explain draft/reservation
+  internals. The customer preview no longer repeats the yellow warning box.
+  Full structured warnings remain in saved data and the owner inbox.
+- Extraction warnings describe current unresolved issues only, not removed products
+  or variants the customer already accepted; resolved changes belong in history.
+- Customer UI is now a conversation, without customer name/list form or samples.
+  Clarifications happen in chat; the right pane previews items and prices.
+  Explicit Confirm order creates the order, reserves stock and posts a text invoice.
+- Sample SKU prices are demo values in INR per authoritative stock unit, editable
+  in inventory. Missing prices block confirmation. No model-generated pricing.
+  No additional tax/delivery charge is applied; this is a demo invoice, not a tax
+  billing integration. Price edits do not modify already-issued invoices.
 - Store defaults: generic milk/doodh → full cream milk; toned milk → toned milk;
   generic Maggi → basic Maggi Masala Noodles; Campa → Campa Cola.
 - The sample catalogue's default milk brand is Amul, Maggi packet is 70 g, and
@@ -82,11 +99,25 @@ items, language, delivery notes, warnings, fulfilment status, `availability_stat
 Items retain original phrases and include SKU, canonical name, quantity/unit,
 brand, notes, requested name, availability and converted stock quantity/unit.
 
-`availability_status` is `ready` or `needs_clarification`. Only complete, clear,
-in-stock orders have allocations. A draft reserves nothing, including available
-lines, to avoid partial reservations without agreement. Replies update the same
-order ID and include full prior conversation context. Ready or cancelled orders
-cannot accept clarification messages; customers start a new order instead.
+`availability_status` is `ready` or `needs_clarification`. Customer chat drafts
+also have `submitted: false`, `status: draft`, `quote` (or null), and no allocations,
+even when ready. Drafts remain editable until confirmed. They are persisted under
+the same JSON orders folder for conversation recovery and filtered out of the
+owner inbox until confirmed. Customer confirmation rechecks revision, current stock
+and price under the lock; successful confirmation sets submitted=true/status=received,
+saves allocations and an immutable invoice snapshot. Retries return the existing
+invoice without duplicate allocations. Changed prices produce an updated quote
+requiring confirmation again; insufficient stock sends a chat clarification.
+
+Legacy immediate-reservation `POST /api/orders` and its existing Python call contract
+are retained for compatibility and tests; customer UI uses `POST /api/chats` instead.
+Old orders, allocations and conversation history are preserved and not invoiced
+retroactively. Confirmed/cancelled chats cannot be amended; start another chat.
+Inventory price is numeric INR per stock unit with at most two decimals, nullable
+for unknown items, with price_source=demo/owner. Quotes/invoices include INR currency,
+lines with SKU/name/brand/type, converted stock quantity/unit, integer rate_paise and
+amount_paise, total_paise and demo disclosure. Invoices add number and issued_at.
+Decimal ROUND_HALF_UP rounds each line before summing; no LLM arithmetic.
 
 Available stock = catalogue stock capacity minus allocations from every
 non-cancelled order. Active allocations reserve stock; completed allocations
@@ -120,14 +151,16 @@ seconds. Uploads are capped at 12 MB; duration is not verified server-side.
 
 - `GET /api/config`: configuration flags/model IDs, never API keys.
 - `GET /api/orders`: newest-first list; `GET /api/orders/<id>`: one order.
-- `POST /api/orders`: message, optional customer_name and source (`text`/`voice`).
+- `POST /api/chats`: message and source; confirmation-required customer draft.
+- `POST /api/orders/<id>/confirm`: reviewed revision; stock/price check and text invoice.
+- `POST /api/orders` (legacy immediate reservation): message, optional customer_name and source (`text`/`voice`).
 - `POST /api/orders/<id>/messages`: customer clarification message for a draft.
 - `POST /api/orders/<id>/status`: received/confirmed/packed/completed/cancelled.
 - `GET /api/inventory`: catalogue with available and committed quantities.
 - `POST /api/inventory`: SKU and desired free `available` quantity.
-- `POST /api/inventory/products`: name, category, optional brand/variant, unit,
+- `POST /api/inventory/products`: name, category, optional brand/variant, price per stock unit, unit,
   available quantity, alias list. Legacy callers default to Uncategorized.
-- `POST /api/inventory/metadata`: SKU and category/brand/variant to replace metadata.
+- `POST /api/inventory/metadata`: SKU plus category/brand/variant/price; omitted fields preserved.
 - `POST /api/inventory/examples`: empty object; import only missing demo examples.
 - Inventory also supports owner-provided category, brand and variant metadata,
   category/search filtering and explicit repeat-safe example import. Existing
@@ -136,12 +169,13 @@ seconds. Uploads are capped at 12 MB; duration is not verified server-side.
 - `POST /api/inventory/examples`: import the additional example catalogue without
   replenishing existing SKUs. `data/catalog.examples.json` holds these examples.
 - `POST /api/transcribe?language=auto|hi|en&format=...`: raw audio body with MIME
-  type, returns transcript for review. No order is created by transcription.
+  type, returns internal transcript. No order is created by transcription alone;
+  customer UI immediately sends the transcript to the draft flow without displaying it.
 
 ## Verification and remaining limits
 
-- 33 automated tests passed in the final verification on 2026-11-28, including
-  existing category/variant extension tests. JavaScript syntax checking passed.
+- 45 automated tests passed after concise-chat changes on 2026-11-28. JavaScript
+  syntax checking passed. Providers are mocked in the automated suite.
 - Live Qwen tests passed using temporary storage: milk/Maggi/Campa canonical
   defaults; toned milk preserved; unclear twin-pack count prompted a question;
   unavailable coriander reported; follow-up removed coriander and resolved Maggi
@@ -163,8 +197,9 @@ seconds. Uploads are capped at 12 MB; duration is not verified server-side.
   still partly depend on the model. Python verifies stock, count units, direct
   defaults, known SKU IDs, and extracted brands; it is not a complete semantic
   validator of every possible utterance. No automatic fuzzy brand substitutions.
-- Reply prose is model-generated and may vary; authoritative item availability,
-  warnings, and reservation status are displayed alongside it.
+- Reply prose is model-generated and may vary within the enforced length limit;
+  the customer preview shows authoritative item availability and order state. Full
+  warnings are retained in owner details and persisted JSON.
 - Historical orders created before inventory allocations were introduced do not
   retroactively reserve stock. Preserve them and do not invent allocations.
 - No automatic polling/push updates. Refresh inventory/inbox to read other edits.
@@ -218,3 +253,64 @@ through its API (HTTP 200, 14 total items); existing quantities were preserved.
 Category spelling/case is owner-controlled. Empty standalone categories are not
 stored. Pack size is descriptive; stock unit remains the authoritative unit and
 existing semantic model-matching limits apply.
+
+
+### 2026-11-28 — chat-first ordering, voice bubbles, confirmation and text invoice
+
+Replaced the customer form/name/samples with a WhatsApp-like chat and compact text/
+voice composer. Recording has an active indicator, elapsed timer, animated bars,
+Send voice and Cancel. Uploaded/sent audio transcribes directly into an editable
+order preview; customer chat shows audio notes without transcripts. Audio playback
+uses temporary browser blob URLs only; persisted source=voice hides transcript on
+refresh, when playback is unavailable. Clarification and ready replies appear in
+chat. The customer explicitly confirms before stock is reserved or the order
+appears in the owner inbox. Confirmation returns a readable text invoice in chat.
+
+Added stored, editable demo/store unit prices, quote snapshots and authoritative
+Decimal/paise invoice arithmetic. Seed/example products gain demo prices without
+resetting inventory or replacing existing prices. Unknown items need an owner price.
+Confirmation checks revision, price and availability under the lock, is repeat-safe,
+and requires re-review when prices change. Existing legacy API behavior/data remains
+compatible. No environment variables or dependencies added.
+
+Files: orders.py, inventory.py, storage.py, app.py, static/index.html, static/app.js,
+static/style.css, data/catalog.seed.json, data/catalog.examples.json,
+tests/test_chat.py, tests/test_orders.py, README.md and PROJECT_NOTES.md.
+Validation: 42 unit/API tests passed with mocked providers and temporary data;
+node --check static/app.js passed. Live OpenRouter browser checks ran with isolated
+  temporary storage: a text milk/Maggi order previewed ₹98, confirmation created
+  its text invoice; a synthetic generated M4A voice note automatically became a
+  two-Maggi draft with an audio bubble and no transcript; an over-stock edit elicited
+  an in-chat clarification; the same chat resolved to two packets, confirmed at ₹30,
+  and recovered its receipt after refresh. These used real hosted Whisper and Qwen,
+  separate from the mocked tests. Screenshot: ignored output/chat-invoice.jpg.
+  No real customer data or microphone recording was used. Temporary QA storage and
+  synthetic audio were removed. The main local server was restarted for the UI.
+Limitations: recording animations indicate capture state rather than measuring
+amplitude; microphone device capture needs manual testing. Browser audio is not
+retained after refresh. No tax/payment integration, no actual customer messaging.
+
+
+### 2026-11-28 — concise chat replies and cleaner preview
+
+Removed the repeated yellow warning box from the customer order preview per the
+user's screenshots. Kept structured warnings in JSON and the owner inbox. Updated
+reply prompting to lead with unavailable items, ask one brief actionable question,
+and omit greetings, catalogue jargon, available-item recaps and draft explanations.
+Added a 60-word/420-character validation cap; oversized model replies fall back to
+short Python-generated stock/quantity facts. Fallbacks and confirmation stock-change
+messages now lead with shortages. Shortened the ready-to-confirm message.
+Extraction now explicitly drops warnings for customer-removed products and accepted
+variants so historical explanations do not keep an otherwise resolved draft blocked.
+
+Affected parser.py, inventory.py, orders.py, static/app.js, tests/test_chat.py,
+README.md and these notes. Validation: all 45 unit/API tests passed with mocked
+providers/temporary files, plus node --check static/app.js. Added coverage for
+missing-item-first replies, no available-item recap, zero stock, oversized generated
+replies, and resolving removed items. Live Qwen checks used synthetic requests:
+missing paneer/potatoes were stated upfront; removing them produced a ready Maggi
+quote with zero warnings. Tightened the final prompt after an initial reply asked
+for brands; a follow-up live reply check returned exactly "We don't have paneer or
+potatoes. Remove them and continue?" No new voice or browser capture checks ran.
+The local app was restarted to load the changes.
+Existing chat history is preserved; new reply behavior applies to future messages.

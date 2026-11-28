@@ -2,7 +2,7 @@
 
 A local Python demo for typed or spoken grocery orders, inventory matching,
 customer clarification conversations, and a store-owner inbox. All durable state
-is JSON. No authentication, database, OCR, or actual WhatsApp sending.
+is JSON. No authentication, database, OCR, or actual WhatsApp sending. Text invoices use stored demo/store prices.
 
 Read [PROJECT_NOTES.md](PROJECT_NOTES.md) for current decisions and limitations.
 **Every coding agent must read and update that file when making changes**;
@@ -41,22 +41,32 @@ Model references: [Qwen](https://huggingface.co/Qwen/Qwen3.5-35B-A3B),
 
 ## Customer flow
 
-1. Type a message, choose a sample, record a voice note, or upload audio.
-2. For voice, check/edit the transcript before sending. No order is created until
-   you press **Enter** or **Create order**. **Shift + Enter** adds a line.
-3. The assistant matches catalogue products and checks current stock.
-4. Clear, in-stock orders reserve inventory and appear in the owner inbox.
-5. Unavailable items, unknown products, or unclear quantities produce a draft and
-   a reply asking a specific question. Reply in the same input to update that
-   draft. **Start a new order** begins a separate conversation.
-6. Drafts can be resumed from the owner inbox with **Reply as customer**; the
-   active draft also survives a browser refresh within the same tab.
+1. Chat directly with the store: type a message or tap **Voice** to record.
+2. While recording, a red indicator, animated bars and timer show capture is active.
+   Tap **Send voice** to send, or **Cancel** to discard. Uploading a voice note also
+   sends it directly. Voice notes appear as audio bubbles; transcripts stay hidden.
+3. Voice is transcribed through OpenRouter and immediately structures a draft on
+   the right. Clarification questions and customer answers stay in the chat.
+4. Review the items and stored prices in **Order preview**. Send more messages to
+   change the list, then press **Confirm order**. Drafts reserve no stock.
+5. Confirmation checks stock and prices again, reserves stock, creates the order
+   in the owner inbox, and posts a formatted text invoice in chat. If prices change,
+   review the updated total and confirm again. No invoice image is generated.
+6. **New chat** begins a separate order. The current chat/receipt survives refresh
+   in the same browser tab. Voice playback lasts only for the current page session;
+   audio is never saved to disk by the application. Internal transcripts are saved
+   as conversation context but never displayed in customer voice bubbles.
+
+Clarification replies stay short: unavailable products are mentioned first, followed
+by a brief question such as “Remove them and continue?” The customer preview shows
+items and prices without a duplicate warning box; detailed warnings remain available
+in the owner inbox. Previously saved chat messages are preserved.
 
 Generic **milk → full cream milk**, **toned milk → toned milk**, **Maggi → basic
 Maggi**, **Campa → Campa Cola**. The seed catalogue uses Amul milk, 70g Maggi
 packets, and 500ml Campa bottles as store defaults. Explicitly requested brands,
 variants and pack sizes must be respected. Unknown products require clarification
-rather than silent fuzzy substitutions. Prices/totals/taxes are not invented.
+rather than silent fuzzy substitutions. Prices and totals come from Python and stored inventory prices, never the model.
 
 Voice supports WAV, MP3, FLAC, M4A, OGG, WebM and AAC where supported by the
 upstream provider. Recordings stop after 90 seconds; uploads are limited to 12 MB.
@@ -91,13 +101,20 @@ groups, and an explicit example-catalogue import that does not replenish stock.
 `data/catalog.seed.json` seeds `data/inventory.json` on first use only. Later seed
 changes do not overwrite your runtime inventory.
 
-An order with any unresolved line reserves **nothing**. A ready order reserves
+An order with any unresolved line reserves **nothing**. A customer-confirmed order reserves
 all its quantities atomically. Duplicate SKU lines are summed before stock checks.
 Cancelling an active order releases its allocation. Completed allocations stay
 consumed. Inventory's **Set available** updates free stock relative to existing
 commitments, preserving order allocations. Refresh the inbox/inventory for other
 edits; there is no background polling/push. Legacy orders without allocations do
 not retroactively affect inventory.
+
+Sample catalogue products have clearly marked **demo prices** in rupees per stock
+unit (e.g. ₹68/L full cream milk, ₹15/packet Maggi). Set real prices under Inventory
+→ **Edit category, brand & type** → **Price**, or set a price when adding an item.
+Unknown legacy products have no assumed price and cannot be confirmed until priced.
+Invoices snapshot quantities, unit rates and rounded line amounts in integer paise.
+This demo applies no additional tax or delivery charge and does not take payments.
 
 ## Persistence and API
 
@@ -111,13 +128,15 @@ not retroactively affect inventory.
 API:
 
 - `GET /api/config`, `GET /api/orders`, `GET /api/orders/<id>`
-- `POST /api/orders`: `{ "message": "1 Campa", "customer_name": "Aditi", "source": "text" }`
+- `POST /api/chats`: `{ "message": "1 Campa", "source": "text" }` starts a confirmation-required draft.
+- `POST /api/orders/<id>/confirm`: `{ "revision": 1 }` confirms the current preview; safe to retry.
+- `POST /api/orders` (legacy immediate-reservation API, retained for compatibility): `{ "message": "1 Campa", "customer_name": "Aditi", "source": "text" }`
 - `POST /api/orders/<id>/messages`: `{ "message": "Remove the coriander" }`
 - `POST /api/orders/<id>/status`: `{ "status": "packed" }`
 - `GET /api/inventory`
 - `POST /api/inventory`: `{ "sku": "campa-cola", "available": 10 }`
-- `POST /api/inventory/products`: name, category, brand, variant, unit, available, aliases
-- `POST /api/inventory/metadata`: sku, category, brand, variant (save all three metadata fields)
+- `POST /api/inventory/products`: name, category, brand, variant, price (INR per stock unit), unit, available, aliases
+- `POST /api/inventory/metadata`: sku plus category, brand, variant and/or price; omitted fields are preserved
 - `POST /api/inventory/examples`: `{}` imports missing demo examples without resetting stock
 - `POST /api/inventory/metadata`: SKU, category, brand, variant
 - `POST /api/inventory/examples`: repeat-safe import of additional demo products
@@ -133,4 +152,4 @@ node --check static/app.js
 
 Tests use mocked providers and temporary files. Live-provider and browser results
 are recorded separately in `PROJECT_NOTES.md`. Keep this unauthenticated local
-demo bound to loopback. There is no external message delivery or priced billing.
+demo bound to loopback. There is no external message delivery, payment collection or tax billing integration.

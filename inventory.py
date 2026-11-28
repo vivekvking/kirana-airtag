@@ -1,5 +1,6 @@
 """Catalogue matching and stock accounting; only JSON files hold durable state."""
 from copy import deepcopy
+from decimal import Decimal, ROUND_HALF_UP
 import json
 import math
 from pathlib import Path
@@ -16,9 +17,10 @@ def catalog():
             storage.atomic_write(INVENTORY_PATH, json.loads(SEED_PATH.read_text(encoding="utf-8")))
         items = json.loads(INVENTORY_PATH.read_text(encoding="utf-8"))
         defaults = {item["sku"]: item for item in json.loads(SEED_PATH.read_text(encoding="utf-8"))}
+        defaults.update({item["sku"]: item for item in json.loads(SEED_PATH.with_name("catalog.examples.json").read_text(encoding="utf-8"))})
         changed = False
         for item in items:
-            for field, fallback in (("category", "Uncategorized"), ("variant", "")):
+            for field, fallback in (("category", "Uncategorized"), ("variant", ""), ("price", None), ("price_source", "owner")):
                 if field not in item:
                     item[field] = defaults.get(item["sku"], {}).get(field, fallback)
                     changed = True
@@ -71,11 +73,35 @@ def product_metadata(data):
         if not isinstance(value, str) or len(value.strip()) > limit:
             raise ValueError(f"{field.capitalize()} must be text under {limit} characters.")
         result[field] = value.strip() or (fallback if field == "category" else None)
+    if "price" in data:
+        price = data["price"]
+        if price is not None:
+            nonnegative_number(price)
+            if Decimal(str(price)).as_tuple().exponent < -2:
+                raise ValueError("Price can have at most two decimal places.")
+        result.update(price=price, price_source="owner")
     return result
 
 
+def quote_order(order, products):
+    by_sku = {product["sku"]: product for product in products}
+    lines = []
+    for sku, quantity in order["allocations"].items():
+        product = by_sku[sku]
+        if product.get("price") is None:
+            raise ValueError(f"The store needs to set a price for {product['name']} before you can confirm.")
+        rate = int(Decimal(str(product["price"])) * 100)
+        amount = int((Decimal(str(quantity)) * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+        lines.append({"sku":sku, "name":product["name"], "brand":product.get("brand"),
+                      "variant":product.get("variant"), "quantity":quantity, "unit":product["unit"],
+                      "rate_paise":rate, "amount_paise":amount, "demo_price":product.get("price_source") == "demo"})
+    return {"currency":"INR", "lines":lines, "total_paise":sum(line["amount_paise"] for line in lines),
+            "note":"Demo invoice · no additional tax or delivery charge applied."}
+
+
 def update_product(data):
-    metadata = product_metadata(data)
+    metadata = {key:value for key,value in product_metadata(data).items()
+                if key in data or (key == "price_source" and "price" in data)}
     with storage.LOCK:
         items = catalog()
         target = next((item for item in items if item["sku"] == data.get("sku")), None)
@@ -196,7 +222,7 @@ def reconcile(parsed, products):
             item.update(sku=None, availability="unmatched")
             issues.append(f"Which product do you mean by {item['name']}? It has no exact inventory match; please choose an available product or remove it.")
             continue
-        item.update(sku=product["sku"], name=product["name"], brand=product["brand"])
+        item.update(sku=product["sku"], name=product["name"], brand=product["brand"], available_quantity=product["available"], stock_unit=product["unit"])
         # A count with no spoken unit uses the exact SKU's stock unit (1 Campa = 1 bottle).
         if item["unit"] is None and item["quantity"] is not None:
             item["unit"] = product["unit"]
@@ -230,7 +256,33 @@ def reconcile(parsed, products):
 
 
 def safe_reply(result):
+    """Short factual fallback: lead with missing stock, never a draft preamble."""
     if result["availability_status"] == "ready":
-        return "Your order is received and stock is reserved: " + "; ".join(
-            f"{i['name']} — {i['quantity']:g} {i['unit']}" for i in result["items"]) + "."
-    return "Your order is a draft; no stock is reserved yet. " + " ".join(result["warnings"] or ["What would you like to order?"])
+        return "Order received. Stock reserved."
+    missing, limited, unclear = [], [], []
+    for item in result["items"]:
+        name = item.get("requested_name") or item["name"]
+        brand = item.get("brand")
+        if brand and brand.casefold() not in name.casefold():
+            name = f"{brand} {name}"
+        name = name[:70]
+        state = item.get("availability")
+        if state == "unmatched" or (state == "unavailable" and item.get("available_quantity") == 0):
+            missing.append(name)
+        elif state == "unavailable":
+            quantity = item.get("available_quantity")
+            limited.append(f"{name}: only {quantity:g} {item['stock_unit']} available" if quantity is not None else f"Not enough {name}")
+        elif state == "needs_clarification":
+            unclear.append(name)
+    if missing:
+        names = ", ".join(dict.fromkeys(missing[:3]))
+        extra = " and other requested items" if len(missing) > 3 else ""
+        question = "Please adjust your list; other items also need clarification." if limited or unclear else "Remove them and continue?"
+        return f"We don't have {names}{extra}. {question}"
+    if limited:
+        return limited[0] + (". Please adjust your list; other items also need clarification." if len(limited) > 1 or unclear else ". Would you like less, or remove it?")
+    if unclear:
+        return f"Please clarify the quantity or pack size for {unclear[0]}."
+    if not result["items"]:
+        return "Your list is empty. What would you like to order?"
+    return "Please clarify the remaining item details so we can continue."
