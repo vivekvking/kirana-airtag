@@ -21,14 +21,16 @@ function updateComposer() {
   $('#record-voice').disabled = busy;
   $('#new-order').disabled = busy || Boolean(recording);
   $('#audio-file').disabled = busy || Boolean(recording);
+  $('#invoice-file').disabled = busy || Boolean(recording);
+  document.querySelectorAll('[data-invoice-line]').forEach(button => button.disabled = busy || Boolean(recording));
   $('#submit').textContent = 'Send';
   $('#record-voice').textContent = recording ? '■ Send voice' : '● Voice';
   $('#record-voice').setAttribute('aria-label', recording ? 'Send voice note' : 'Record voice note');
   $('#message').placeholder = currentResult?.submitted ? 'Start your next order…' : 'Type a message…';
   const confirm = $('#confirm-order'); if(confirm) confirm.disabled = busy || Boolean(recording);
 }
-function invoiceHTML(invoice) {
-  return `<div class="invoice-receipt"><div class="invoice-heading"><strong>APNI KIRANA STORE</strong><span>${invoice.number ? 'INVOICE · DEMO' : 'ORDER ESTIMATE'}</span></div><p>${escapeHTML(invoice.number || 'Order estimate')}${invoice.issued_at ? `<br>${escapeHTML(new Date(invoice.issued_at).toLocaleString('en-IN'))}` : ''}</p><table><thead><tr><th>Item / quantity</th><th>Amount</th></tr></thead><tbody>${invoice.lines.map(line => `<tr><td><strong>${escapeHTML(line.name)}</strong><small>${escapeHTML(line.brand || '')} ${escapeHTML(line.variant || '')}</small><small>${line.quantity} ${escapeHTML(line.unit)} × ${money(line.rate_paise)} / ${escapeHTML(line.unit)}</small></td><td>${money(line.amount_paise)}</td></tr>`).join('')}</tbody><tfoot><tr><th>Total</th><td>${money(invoice.total_paise)}</td></tr></tfoot></table><small>${escapeHTML(invoice.note)}</small>${invoice.lines.some(line => line.demo_price) ? '<small>Sample product prices are for this demo.</small>' : ''}${invoice.number ? '<p class="invoice-thanks">Thank you for shopping with us.</p>' : ''}</div>`;
+function invoiceHTML(invoice, partial=false) {
+  return `<div class="invoice-receipt"><div class="invoice-heading"><strong>APNI KIRANA STORE</strong><span>${invoice.number ? 'INVOICE · DEMO' : partial ? 'MATCHED ITEMS ESTIMATE' : 'ORDER ESTIMATE'}</span></div><p>${escapeHTML(invoice.number || (partial ? 'Matched items only' : 'Order estimate'))}${invoice.issued_at ? `<br>${escapeHTML(new Date(invoice.issued_at).toLocaleString('en-IN'))}` : ''}</p><table><thead><tr><th>Item / quantity</th><th>Amount</th></tr></thead><tbody>${invoice.lines.map(line => `<tr><td><strong>${escapeHTML(line.name)}</strong><small>${escapeHTML(line.brand || '')} ${escapeHTML(line.variant || '')}</small><small>${line.quantity} ${escapeHTML(line.unit)} × ${money(line.rate_paise)} / ${escapeHTML(line.unit)}</small></td><td>${money(line.amount_paise)}</td></tr>`).join('')}</tbody><tfoot><tr><th>${partial ? 'Matched subtotal' : 'Total'}</th><td>${money(invoice.total_paise)}</td></tr></tfoot></table><small>${escapeHTML(invoice.note)}</small>${invoice.lines.some(line => line.demo_price) ? '<small>Sample product prices are for this demo.</small>' : ''}${invoice.number ? '<p class="invoice-thanks">Thank you for shopping with us.</p>' : ''}</div>`;
 }
 function voiceHTML(index, pendingVoice=false) {
   const note = audioNotes.get(index);
@@ -43,16 +45,20 @@ function notes(order) {
 function jsonDetails(order) { return `<details class="json-details"><summary>View structured JSON</summary><pre>${escapeHTML(JSON.stringify(order, null, 2))}</pre></details>`; }
 function renderConversation(order=currentResult) {
   const messages = order?.conversation || [];
-  $('#conversation').innerHTML = '<div class="chat-day">TODAY · DEMO CONVERSATION</div><div class="chat-bubble assistant"><strong>Apni Kirana Store</strong><p>Namaste! Send your shopping list as a message or voice note. I’ll help with any questions, then you can confirm your order.</p></div>' + messages.map((message,index) => `<div class="chat-bubble ${message.role}">${message.role === 'assistant' ? '<strong>Apni Kirana Store</strong>' : ''}${message.source === 'voice' ? voiceHTML(index) : `<p>${escapeHTML(message.content)}</p>`}</div>`).join('') + (order?.invoice ? `<div class="chat-bubble assistant invoice-bubble">${invoiceHTML(order.invoice)}</div>` : '') + (localMessage ? `<div class="chat-bubble user">${localMessage.source === 'voice' ? voiceHTML(messages.length,true) : `<p>${escapeHTML(localMessage.content)}</p>`}</div>` : '') + (pending || voiceBusy ? '<div class="chat-bubble assistant typing-indicator">● ● ● <span>Preparing your order…</span></div>' : '') + (chatNotice ? `<div class="chat-system" role="status">${escapeHTML(chatNotice)}</div>` : '');
+  const content = (message,index,processing=false) => message.source === 'voice' ? voiceHTML(index,processing) : message.source === 'invoice_image' && typeof imageMessageHTML === 'function' ? imageMessageHTML(index) : `<p>${escapeHTML(message.content)}</p>`;
+  $('#conversation').innerHTML = '<div class="chat-day">TODAY · DEMO CONVERSATION</div><div class="chat-bubble assistant"><strong>Apni Kirana Store</strong><p>Namaste! Send your shopping list as a message, voice note or invoice image. Review your list, then confirm your order.</p></div>' + messages.map((message,index) => `<div class="chat-bubble ${message.role}">${message.role === 'assistant' ? '<strong>Apni Kirana Store</strong>' : ''}${content(message,index)}</div>`).join('') + (order?.invoice ? `<div class="chat-bubble assistant invoice-bubble">${invoiceHTML(order.invoice)}</div>` : '') + (localMessage ? `<div class="chat-bubble user">${content(localMessage,messages.length,true)}</div>` : '') + (pending || voiceBusy ? '<div class="chat-bubble assistant typing-indicator">● ● ● <span>Preparing your order…</span></div>' : '') + (chatNotice ? `<div class="chat-system" role="status">${escapeHTML(chatNotice)}</div>` : '');
   const feed = $('#conversation'); feed.scrollTop = feed.scrollHeight;
 }
 function renderResult(order) {
   currentResult = order;
   const placed = order.submitted === true || (order.submitted !== false && !isDraft(order));
-  const canConfirm = order.submitted === false && order.availability_status === 'ready' && order.quote;
+  const canConfirm = order.submitted === false && order.availability_status === 'ready' && order.quote && order.quote_complete !== false;
+  const imageFlow = order.source === 'invoice_image' && typeof imageItemsHTML === 'function';
+  const preview = imageFlow ? imageItemsHTML(order) + (order.quote ? invoiceHTML(order.quote,order.quote_complete === false) : '<p class="visually-small">Order total will appear once items, quantities, units and prices are resolved.</p>') : placed ? itemTable(order) : order.quote ? invoiceHTML(order.quote) : itemTable(order);
   $('#preview-badge').textContent = placed ? 'Order created' : canConfirm ? 'Ready to confirm' : 'Draft';
-  $('#result').innerHTML = `<div class="order-result"><div class="${placed ? 'success-line' : 'notes-box'}">${placed ? '✓ Order created · stock reserved' : canConfirm ? 'Review your list. Confirm below to place the order.' : 'Building your order together. No stock reserved yet.'}</div>${placed ? itemTable(order) : order.quote ? invoiceHTML(order.quote) : itemTable(order)}${order.quote ? `${placed ? `<div class="preview-total"><span>Total</span><strong>${money(order.quote.total_paise)}</strong></div>` : ''}<p class="visually-small">${order.quote.lines.some(line=>line.demo_price) ? 'Includes sample demo prices. ' : ''}No additional tax or delivery charge.</p>` : ''}${order.delivery_notes ? `<div class="notes-box">${escapeHTML(order.delivery_notes)}</div>` : ''}${canConfirm ? '<button class="primary" id="confirm-order">Confirm order</button><p class="visually-small">You can send changes in chat before confirming.</p>' : ''}${placed ? `<p class="visually-small">${shortId(order)} · Your invoice is in the chat.</p>` : ''}</div>`;
+  $('#result').innerHTML = `<div class="order-result"><div class="${placed ? 'success-line' : 'notes-box'}">${placed ? '✓ Order created · stock reserved' : canConfirm ? 'Review your list. Confirm below to place the order.' : 'Building your order together. No stock reserved yet.'}</div>${preview}${order.quote ? `${placed && !imageFlow ? `<div class="preview-total"><span>Total</span><strong>${money(order.quote.total_paise)}</strong></div>` : ''}<p class="visually-small">${order.quote.lines.some(line=>line.demo_price) ? 'Includes sample demo prices. ' : ''}No additional tax or delivery charge.</p>` : ''}${order.delivery_notes ? `<div class="notes-box">${escapeHTML(order.delivery_notes)}</div>` : ''}${canConfirm ? '<button class="primary" id="confirm-order">Confirm order</button><p class="visually-small">You can send changes in chat before confirming.</p>' : ''}${placed ? `<p class="visually-small">${shortId(order)} · Your invoice is in the chat.</p>` : ''}</div>`;
   if(canConfirm) $('#confirm-order').onclick = confirmCurrentOrder;
+  if(imageFlow) bindInvoiceChoices(order);
   renderConversation(order); updateComposer();
   sessionStorage.setItem('kiranaChat', order.id);
 }
@@ -60,6 +66,7 @@ function newOrder() {
   if(pending || voiceBusy || recording) return;
   currentResult = null; localMessage = null; chatNotice = ''; sessionStorage.removeItem('kiranaChat'); sessionStorage.removeItem('kiranaDraft');
   for(const note of audioNotes.values()) URL.revokeObjectURL(note.url); audioNotes.clear();
+  if(typeof clearInvoiceImages === 'function') clearInvoiceImages();
   $('#message').value = ''; updateComposer(); renderConversation();
   $('#preview-badge').textContent = 'Preview';
   $('#result').innerHTML = '<div class="empty-state"><h3>Your next order starts here.</h3><p>Send a message or voice note.<br>Your list will appear here for confirmation.</p></div>';
@@ -85,7 +92,7 @@ function switchView(view) {
     $(`#${name}-tab`).setAttribute('aria-selected', String(name === view));
   });
   $('#breadcrumb').textContent = {customer:'Customer view',owner:'Owner inbox',inventory:'Inventory'}[view];
-  showError(''); if(view === 'owner') { loadOrders(); loadInvoiceRuns(); } if(view === 'inventory') loadInventory();
+  showError(''); if(view === 'owner') loadOrders(); if(view === 'inventory') loadInventory();
 }
 function renderInbox() {
   $('#nav-count').textContent = orders.length;

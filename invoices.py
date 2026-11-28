@@ -1,6 +1,6 @@
 """Image -> Qwen3 VL -> existing extraction schema -> isolated JSON run.
 
-Extraction is followed by catalogue/unit validation. Only explicit owner
+Extraction is followed by catalogue/unit validation. Only explicit
 confirmation creates an order and reserves stock when every line is resolved.
 """
 import argparse
@@ -183,6 +183,77 @@ def validate_run(run_id):
         if existing:
             run["order_id"] = existing["id"]
         return storage.atomic_write(run_path(run_id), run)
+
+
+def start_chat_image(image, order_id=None):
+    """Append invoice lines to an active customer draft, without placing it."""
+    previous = storage.read_order(order_id) if order_id else None
+    if previous and (previous.get("submitted") is not False or previous["status"] == "cancelled"):
+        raise ValueError("Start a new chat to upload another invoice image.")
+    run = extract_image(image)
+    with storage.LOCK:
+        if previous and storage.read_order(order_id).get("revision") != previous["revision"]:
+            raise ValueError("Your list changed while the image was processed. Send the image again.")
+        raw = run["extraction"]
+        selections = previous.get("invoice_selections", {}) if previous else {}
+        if previous:
+            fields = SCHEMA["properties"]["items"]["items"]["properties"]
+            earlier = previous.get("invoice_extraction") or {
+                "language": previous["language"], "delivery_notes": previous.get("delivery_notes", ""),
+                "warnings": [], "items": [{key: item.get(key) for key in fields} for item in previous["items"]]}
+            raw = {**raw, "items": earlier["items"] + raw["items"],
+                   "warnings": list(dict.fromkeys(earlier["warnings"] + raw["warnings"])),
+                   "delivery_notes": "\n".join(filter(None, [earlier["delivery_notes"], raw["delivery_notes"]]))}
+        validation = validate_extraction(raw, inventory.stock_view(exclude_order_id=order_id), selections)
+        checked = validation["result"]
+        now = datetime.now(timezone.utc).isoformat()
+        reply = "Image read. Review the items and total, then confirm your order." if validation["status"] == "ready" else "Image read. Some items need your choice or clarification. Review the options beside your list."
+        history = previous.get("conversation", []) if previous else []
+        order = {"id": order_id or f"KR-{uuid4().hex}", "created_at": previous["created_at"] if previous else now,
+                 "updated_at": now, "customer_name": previous["customer_name"] if previous else "Walk-in customer",
+                 **checked, "status": "draft", "submitted": False, "allocations": {},
+                 "source": "invoice_image", "model": run["model"], "revision": (previous["revision"] if previous else 0) + 1,
+                 "original_message": (previous["original_message"] + "\n" if previous else "") + "\n".join(item["original_text"] for item in run["extraction"]["items"]),
+                 "invoice_extraction": raw, "invoice_selections": selections, "invoice_validation": validation,
+                 "invoice_extraction_id": run["id"], "invoice_image_sha256": run["image_sha256"],
+                 "customer_reply": reply, "reply_source": "invoice_validation",
+                 "conversation": history + [{"role": "user", "content": "Invoice image", "source": "invoice_image"},
+                                            {"role": "assistant", "content": reply}]}
+        storage.save_order(order)
+        run["chat_id"] = order["id"]
+        storage.atomic_write(run_path(run["id"]), run)
+        return order
+
+
+def select_chat_product(order_id, line, sku, revision):
+    """An explicit selection authorizes that SKU, never a silent substitution."""
+    with storage.LOCK:
+        order = storage.read_order(order_id)
+        if order.get("submitted") is not False or order.get("source") != "invoice_image" or order["status"] == "cancelled":
+            raise ValueError("Product choices can only be changed in an active image-order draft.")
+        if type(revision) is not int or revision != order["revision"]:
+            raise ValueError("Your list changed. Reload the latest draft before selecting an item.")
+        raw = order["invoice_extraction"]
+        if type(line) is not int or not 1 <= line <= len(raw["items"]):
+            raise ValueError("Choose a valid invoice line.")
+        products = inventory.stock_view(exclude_order_id=order_id)
+        if sku is not None and (not isinstance(sku, str) or not any(product["sku"] == sku for product in products)):
+            raise ValueError("The selected product is no longer in inventory.")
+        selections = dict(order.get("invoice_selections", {}))
+        if sku is None:
+            selections.pop(str(line), None)
+        else:
+            selections[str(line)] = sku
+        validation = validate_extraction(raw, products, selections)
+        selected = next((product for product in products if product["sku"] == sku), None)
+        reply = f"Line {line}: using {selected['name']}. Review the updated total before confirming." if selected else f"Line {line}: restored the original invoice item."
+        order.update(**validation["result"])
+        order.update(invoice_selections=selections, invoice_validation=validation, allocations={},
+                     revision=order["revision"]+1, updated_at=datetime.now(timezone.utc).isoformat(),
+                     customer_reply=reply, reply_source="invoice_selection")
+        order["conversation"].extend([{"role":"user", "content":f"Use {selected['name']} for line {line}" if selected else f"Undo selection for line {line}", "source":"text"},
+                                      {"role":"assistant", "content":reply}])
+        return storage.save_order(order)
 
 
 def confirm_run(run_id):

@@ -22,7 +22,7 @@
         <div id="recording-indicator" class="recording-indicator" hidden><span class="recording-dot"></span><strong>Recording</strong><span id="recording-time">0:00</span><div class="listening-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button type="button" class="text-button" id="cancel-recording">Cancel</button></div>
         <p class="voice-status" id="voice-status" role="status">Send a message or a voice note to start your order.</p>
         <form id="order-form" class="chat-composer"><label class="sr-only" for="message">Message</label><textarea id="message" rows="1" maxlength="5000" placeholder="Type a message…"></textarea><button type="button" class="secondary mic-button" id="record-voice" aria-label="Record voice note">● Voice</button><button class="primary" id="submit" type="submit">Send</button></form>
-        <div class="chat-footer"><label class="audio-upload text-button">Upload voice note<input type="file" id="audio-file" accept="audio/*,video/webm" hidden></label><select id="voice-language" aria-label="Voice language"><option value="auto">Auto language</option><option value="hi">Hindi / Hinglish</option><option value="en">English</option></select><small>Voice notes are processed via OpenRouter.</small></div>
+        <div class="chat-footer"><label class="audio-upload text-button">Upload invoice image<input type="file" id="invoice-file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="Upload invoice image" hidden></label><label class="audio-upload text-button">Upload voice note<input type="file" id="audio-file" accept="audio/*,video/webm" hidden></label><select id="voice-language" aria-label="Voice language"><option value="auto">Auto language</option><option value="hi">Hindi / Hinglish</option><option value="en">English</option></select><small>Images: JPEG, PNG, WebP · up to 10 MB.</small></div>
       </section>
       <section class="card preview-card" aria-live="polite" aria-busy="false" id="preview"><div class="card-heading"><div><span class="square-icon orange">▤</span><h2>Order preview</h2></div><span class="subtle-tag" id="preview-badge">Preview</span></div><div id="result"><div class="empty-state"><div class="receipt-art"><span></span><b>✓</b><i></i><i></i><i></i><div></div></div><h3>A little message. A clear order.</h3><p>Your items and prices appear here as you chat.<br>Nothing is placed until you confirm.</p><span class="empty-caption">Made for the way you already shop</span></div></div></section>
     </div>
@@ -30,26 +30,6 @@
   </section>
   <section id="owner-view" hidden>
     <div class="page-heading"><div><div class="eyebrow">A CLEARER DAY AT THE DUKAAN</div><h1>Your order inbox<span>.</span></h1><p>Every customer message, organised and ready for your attention.</p></div><button class="secondary" id="refresh">Refresh orders</button></div>
-    <section class="card invoice-desk" aria-labelledby="invoice-heading">
-      <div class="card-heading"><div><span class="square-icon orange">▤</span><h2 id="invoice-heading">Read a handwritten invoice</h2></div><span class="subtle-tag">English output</span></div>
-      <div class="invoice-workspace">
-        <form id="invoice-form">
-          <p class="invoice-intro">Upload a Hindi, English or Hinglish invoice. We’ll read its items with Qwen3 VL 30B and check their units and inventory matches.</p>
-          <label for="invoice-file">Invoice image</label><input type="file" id="invoice-file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required>
-          <p class="visually-small">JPEG, PNG or WebP · up to 10 MB. Images are sent to OpenRouter and are not saved by this app.</p>
-          <img id="invoice-preview" class="invoice-preview" alt="Selected invoice" hidden>
-          <div class="invoice-buttons"><button type="submit" class="primary" id="invoice-extract">Extract & validate items</button></div>
-          <p class="visually-small">Review the results, then confirm to add them to received orders. Unresolved items are saved as a draft without reserving stock.</p>
-          <p id="invoice-status" class="voice-status" role="status" aria-live="polite">Choose an image to begin.</p>
-          <p id="invoice-error" class="notes-box warning" role="alert" hidden></p>
-        </form>
-        <div class="invoice-output">
-          <div class="notes-box">Product names and units are checked against inventory. Normalized fields are in English; original phrases retain the source writing.</div>
-          <div id="invoice-results" class="invoice-results" aria-live="polite" aria-busy="false"><p class="invoice-empty">Your validated invoice items will appear here.</p></div>
-        </div>
-      </div>
-      <details class="invoice-history"><summary>Saved invoice extractions</summary><div class="invoice-history-toolbar"><p class="visually-small">Open an earlier extraction to review, validate or add it to received orders.</p><button type="button" class="secondary" id="invoice-refresh">Refresh runs</button></div><div id="invoice-history-list"></div></details>
-    </section>
     <div class="stats"><div><span>Total orders</span><strong id="total-count">0</strong></div><div><span>Needs review</span><strong id="review-count">0</strong></div><div><span>Completed</span><strong id="completed-count">0</strong></div></div>
     <div class="inbox-toolbar"><h2>Received orders</h2><label class="filter-label">Show <select id="filter"><option value="all">All orders</option><option value="review">Needs review</option><option value="received">Received</option><option value="confirmed">Confirmed</option><option value="packed">Packed</option><option value="completed">Completed</option></select></label></div><div id="orders"></div>
   </section>

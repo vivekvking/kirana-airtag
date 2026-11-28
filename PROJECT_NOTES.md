@@ -26,20 +26,32 @@ billing integration has been requested.
 
 ## User requirements and accepted decisions
 
-- Owner inbox includes handwritten invoice image upload (JPEG/PNG/WebP, 10 MB)
-  using fixed Qwen3 VL 30B A3B Instruct. At the user's request, removed the model
-  selector and comparison flow; old saved runs remain accessible individually.
+- Customer chat accepts invoice images (JPEG/PNG/WebP, 10 MB) alongside text and
+  voice, using fixed Qwen3 VL 30B A3B Instruct. Removed the separate owner upload
+  panel and saved-run picker; extraction files and compatibility APIs remain.
+  Additional images append to an active draft; confirmed chats start anew.
 - Adapted the direct multimodal extraction approach from the read-only reference
   `D:/Projects/Invoice_pipeline/extract.ts` and PRD, using this app's schema rather
   than the TypeScript tax-invoice schema. No changes to the reference project.
 - Hindi/English/Hinglish source invoices should yield English normalized fields;
-  source `language` and exact `original_text` retain provenance. Prices, totals,
-  buyer/seller data, invoice numbers and tax fields are outside the current model.
+  source `language` and exact `original_text` retain provenance. Image-written prices,
+  totals, buyer/seller data, invoice numbers and taxes stay outside the extraction
+  schema; the order estimate uses catalogue prices and Python arithmetic.
 - New extractions automatically receive deterministic catalogue/unit/stock
   validation. Raw extraction remains unchanged; validation.result contains normalized
   items, assigned catalogue SKUs, review warnings, availability and proposed allocations.
-  Only explicit owner confirmation saves a received order. Unresolved invoices
-  become received drafts with no allocations; empty invoices cannot be added.
+  Image chats have submitted=false/status=draft, reserve nothing and stay out of
+  the owner inbox until customer Confirm order. Unresolved image drafts cannot
+  be confirmed through the chat flow.
+- Unmatched lines offer three closest inventory products using name/alias similarity
+  with brand/unit bonuses. Customers select a SKU explicitly or undo a choice.
+  Keep original extraction, stored selections and all unit/stock checks; never
+  automatically substitute. Stale revisions and changes after confirmation fail.
+- Image drafts have quote, quote_complete and quote_excluded_lines. Use catalogue
+  prices and the existing Decimal/paise quote_order arithmetic. Partial pricing is
+  labelled Matched subtotal; missing prices block confirmation. Choices and text
+  follow-ups recalculate the estimate. Final stock/price checks and immutable
+  issued invoices use the existing customer confirmation route.
 - Matching uses exact names/aliases and established store defaults, extracted brands
   and explicit pack-size checks for counted SKUs. No fuzzy substitution or model-based
   inventory decisions. Normalize unit spellings and convert g/kg, ml/L and dozen/piece;
@@ -47,9 +59,10 @@ billing integration has been requested.
   Missing metric units require clarification; missing counted units may use the
   exact SKU's unit (the established store rule). No universal semantic validator.
 - Confirmation rechecks live stock under storage.LOCK, preventing overselling.
-  It deduplicates on invoice_image_sha256 in saved orders across repeated clicks,
-  uploads and older comparison runs. Existing cancelled/completed orders are returned
-  rather than reopened. Order provenance is preserved through draft follow-ups.
+  Customer chat uses revision checks and returns an existing issued invoice on
+  repeat confirmation. Additional chat images append lines rather than deduplicating
+  invoice content. The legacy owner confirmation API retains its image-hash
+  deduplication behavior. Order provenance is preserved through draft follow-ups.
 - Per-run metadata includes model, prompt version, image hash/MIME/size, elapsed
   milliseconds, provider-reported token usage/cost, output_language and explicit
   validation_status=ready/needs_review (legacy not_validated runs can be rechecked).
@@ -113,8 +126,8 @@ billing integration has been requested.
   JSON run persistence, validation/revalidation, confirmation, metrics and Python CLI.
 - `invoice_validation.py`: deterministic matching, unit normalization/conversion,
   per-line alerts/corrections and authoritative stock reconciliation.
-- `static/invoices.js`, `static/invoices.css`: owner upload/preview, validation
-  results, explicit add-to-received action, JSON export and reopening saved runs.
+- `static/invoices.js`, `static/invoices.css`: customer image attachment/bubble,
+  suggested-product selection/undo and shared customer order preview.
 - `data/invoice_extractions/IX-<uuid>.json`: ignored extraction runs; raw images
   and provider payloads are not persisted. Every run has a unique ID; repeated
   uploads share an image SHA-256 for comparison without overwriting results.
@@ -193,6 +206,13 @@ seconds. Uploads are capped at 12 MB; duration is not verified server-side.
 
 ## API
 
+- `POST /api/chat-images?order_id=<optional-active-draft-id>`: raw image -> saved
+  run and customer draft with validation, suggestions and priced estimate. Draft
+  revision is checked after the vision call before appending lines.
+- `POST /api/orders/<id>/invoice-selection`: one-based line, catalogue sku (or null
+  to undo), revision. Edits only an active image draft under the storage lock.
+- `/api/orders/<id>/confirm` revalidates image raw draft and approved selections
+  before reserving stock. Changed prices require confirmation of an updated quote.
 - `POST /api/invoice-extractions`: raw image body; HTTP 201 saved run with validation.
   Only 30B Instruct is accepted (legacy model query supported only for this slug). Signature and
   10 MB size checks precede the provider call. Signature checks do not fully decode
@@ -232,6 +252,9 @@ seconds. Uploads are capped at 12 MB; duration is not verified server-side.
 
 ## Verification and remaining limits
 
+- Customer chat image integration, suggestions and totals: no tests or provider
+  checks run, per the user's hackathon preference. Ranking is lexical and does
+  not establish product equivalence; confirm brand, pack size and stock unit.
 - 45 automated tests passed after concise-chat changes on 2026-11-28. JavaScript
   syntax checking passed. These are the upstream author's recorded results, not a
   rerun after the local merge. Providers are mocked in the automated suite.
@@ -469,3 +492,21 @@ Integrated the additional upstream inventory commit f52d493 and preserved both
 change histories when resolving the notes conflict. Existing expanded inventory
 and customer chat/voice behavior remain intact. Credentials, logs and extraction
 runtime files are excluded. No new tests run, following the user's preference.
+
+### 2026-11-28 — customer chat image orders, suggestions and totals
+
+Moved image upload from Owner inbox into the customer chat composer per user
+steering, removing the owner panel and its explanatory text. Images appear as
+chat bubbles and append extracted lines to the active draft. Added deterministic
+top-three catalogue suggestions, explicit selection/undo, unit/stock revalidation
+and catalogue-priced INR estimates with clearly labelled partial subtotals.
+Image replies and confirmation share the existing customer preview, revision
+checks, stock reservations, owner received inbox and issued text invoice. Persist
+raw draft/selection/validation metadata for recovery and follow-up context; retain
+earlier extraction run files and API compatibility. No raw images are persisted.
+
+Affected invoice_validation.py, invoices.py, orders.py, app.py, static/app.js,
+static/invoices.js, static/invoices.css, static/index.html, AGENTS.md and docs.
+No tests or live model checks run, following the user's hackathon preference.
+Restarted the local server and opened the updated customer chat. The user then
+authorized committing and pushing these changes; local order data is excluded.

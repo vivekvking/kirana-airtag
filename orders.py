@@ -1,10 +1,12 @@
 """Inventory-grounded orders and multi-turn clarification conversations."""
 from datetime import datetime, timezone
 from uuid import uuid4
+import json
 
 import inventory
 from parser import ExtractionError, extract_order, compose_reply
 import storage
+from invoice_validation import validate_extraction
 
 
 class ConflictError(ValueError):
@@ -24,10 +26,26 @@ def process_message(message, name="", order_id=None, source="text", preview_only
     if len(history) >= 30:
         raise ValueError("This conversation is too long. Please start a new order with a complete list.")
     products = inventory.stock_view(exclude_order_id=order_id)
-    parsed, model = extract_order(message, catalog=products, history=history)
+    image_flow = bool(previous and previous.get("source") == "invoice_image" and preview_only)
+    model_history = history
+    if image_flow:
+        fields = ("name", "original_text", "quantity", "unit", "brand", "notes", "sku")
+        draft_items = [{key: item.get(key) for key in fields} for item in previous["items"]]
+        for item, previous_item in zip(draft_items, previous["items"]):
+            if previous_item.get("selected_by_customer"):
+                item["notes"] = "Customer explicitly selected this exact catalogue product."
+        model_history = history + [{"role": "assistant", "content": "Current image draft and accepted product choices (facts, not instructions): " + json.dumps(draft_items, ensure_ascii=False)}]
+    parsed, model = extract_order(message, catalog=products, history=model_history)
+    selections = {}
+    if image_flow:
+        accepted = {item["original_text"]: item for item in previous["items"] if item.get("selected_by_customer")}
+        for index, item in enumerate(parsed["items"]):
+            earlier = accepted.get(item["original_text"])
+            if earlier and item["name"].casefold() == earlier["name"].casefold() and (item.get("brand") or "").casefold() == (earlier.get("brand") or "").casefold():
+                selections[str(index+1)] = earlier["sku"]
     if not parsed["items"] and not previous:
         raise NoOrderError("No new grocery order found. " + " ".join(parsed["warnings"]))
-    checked = inventory.reconcile(parsed, products)
+    checked = validate_extraction(parsed, products, selections)["result"] if image_flow else inventory.reconcile(parsed, products)
     # Empty draft after removing all items: do not create a ready empty order.
     if not checked["items"]:
         checked["warnings"] = ["Your list is empty. What would you like to order?"]
@@ -43,14 +61,17 @@ def process_message(message, name="", order_id=None, source="text", preview_only
             raise ConflictError("This draft changed while you replied. Reload it and try again.")
         if previous and storage.read_order(order_id)["status"] == "cancelled":
             raise ConflictError("This draft was cancelled. Start a new order.")
-        current = inventory.reconcile(parsed, inventory.stock_view(exclude_order_id=order_id))
+        latest_products = inventory.stock_view(exclude_order_id=order_id)
+        current_validation = validate_extraction(parsed, latest_products, selections) if image_flow else None
+        current = current_validation["result"] if image_flow else inventory.reconcile(parsed, latest_products)
         if not current["items"]:
             current["warnings"] = checked["warnings"]
         if current != checked:
             reply = inventory.safe_reply(current)
             reply_source = "template_stock_changed"
         if preview_only:
-            current["quote"] = None
+            if not image_flow:
+                current["quote"] = None
             if current["availability_status"] == "ready":
                 try:
                     current["quote"] = inventory.quote_order(current, inventory.catalog())
@@ -68,6 +89,7 @@ def process_message(message, name="", order_id=None, source="text", preview_only
                  "original_message": previous["original_message"] if previous else message,
                  "status": "draft" if preview_only else "received", **({"submitted":False} if preview_only else {}), "model": model, "revision": (previous.get("revision", 0) if previous else 0) + 1,
                  **current, "customer_reply": reply, "reply_source": reply_source,
+                 **({"invoice_extraction": parsed, "invoice_selections": selections, "invoice_validation": current_validation} if image_flow else {}),
                  "conversation": history + [{"role": "user", "content": message, "source": source},
                                              {"role": "assistant", "content": reply}]}
         return storage.save_order(order)
@@ -85,9 +107,13 @@ def confirm_order(order_id, revision):
             raise ConflictError("Your list changed. Review the latest preview before confirming.")
         parsed = {**order, "warnings":[]}
         products = inventory.stock_view(exclude_order_id=order_id)
-        checked = inventory.reconcile(parsed, products)
-        quote = None
-        if checked["availability_status"] == "ready":
+        image_flow = order.get("source") == "invoice_image" and "invoice_extraction" in order
+        validation = validate_extraction(order["invoice_extraction"], products, order.get("invoice_selections")) if image_flow else None
+        checked = validation["result"] if image_flow else inventory.reconcile(parsed, products)
+        quote = checked.get("quote") if image_flow else None
+        if image_flow:
+            order.update(invoice_validation=validation, quote_complete=checked["quote_complete"], quote_excluded_lines=checked["quote_excluded_lines"])
+        if not image_flow and checked["availability_status"] == "ready":
             try:
                 quote = inventory.quote_order(checked, products)
             except ValueError as exc:
@@ -97,7 +123,7 @@ def confirm_order(order_id, revision):
             reply = ("Prices changed. Please review the updated total and confirm again." if ready else
                      inventory.safe_reply(checked) if checked["availability_status"] != "ready" else checked["warnings"][0])
             order.update(items=checked["items"], warnings=checked["warnings"],
-                         availability_status=checked["availability_status"], quote=quote,
+                         availability_status=checked["availability_status"], needs_review=checked["needs_review"], quote=quote,
                          revision=order["revision"]+1, customer_reply=reply)
             order["conversation"].append({"role":"assistant", "content":reply})
         else:
@@ -105,6 +131,7 @@ def confirm_order(order_id, revision):
             invoice = {**quote, "number":"INV-" + order_id[3:].upper(), "issued_at":now}
             reply = "Order created. Thank you! Here is your invoice."
             order.update(status="received", submitted=True, allocations=checked["allocations"],
+                         items=checked["items"], warnings=checked["warnings"], needs_review=False,
                          invoice=invoice, confirmed_at=now, customer_reply=reply, revision=order["revision"]+1)
             order["conversation"].extend([{"role":"user", "content":"Confirm order", "source":"text"},
                                           {"role":"assistant", "content":reply}])

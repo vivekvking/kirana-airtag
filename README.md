@@ -76,28 +76,32 @@ supported browser and microphone permission; audio upload is the fallback.
 Hindi/English transcription and Hinglish code-switching need real shopper tests.
 No speech model guarantees perfect product-name or quantity recognition.
 
-## Owner flow and inventory
+## Invoice images in customer chat
 
-At the top of **Owner inbox**, use **Read a handwritten invoice** to upload a
-JPEG, PNG or WebP (up to 10 MB) and press **Extract & validate items**. Images use
+Use **Upload invoice image** below the customer chat composer to send a
+JPEG, PNG or WebP (up to 10 MB). The image appears as a chat message and its items
+are extracted into the same order preview. Additional images append lines to the
+active draft; images sent after a confirmed order start a new chat. Images use
 [Qwen3 VL 30B A3B Instruct](https://openrouter.ai/qwen/qwen3-vl-30b-a3b-instruct)
 through the existing server-side `OPENROUTER_API_KEY`. Model selection and comparison
 have been removed. Each request can take up to three minutes. The legacy
 `OPENROUTER_INVOICE_MODEL` variable is ignored; this flow always defaults to 30B.
 No Gemini dependency. The Python CLI is also available:
-`python invoices.py path/to/invoice.jpg`. It prints and saves the same run as the UI.
+`python invoices.py path/to/invoice.jpg`. It prints/saves an extraction run without
+creating a customer chat.
 
 Hindi, English and Hinglish invoice lines map into the existing extraction schema:
 `language`, `items` (`name`, `original_text`, `quantity`, `unit`, `brand`, `notes`,
 `sku`), `delivery_notes`, and `warnings`. Normalized fields are requested in English;
 `language` identifies the source language and `original_text` preserves the written
-phrase. Raw extracted `sku` stays null; validation assigns only catalogue SKUs. Bill numbers,
-GST, prices, buyer/seller fields and totals are outside this app's current model.
+phrase. Raw extracted `sku` stays null; validation assigns only catalogue SKUs.
+Bill numbers, GST, buyer/seller fields and image-written prices/totals are outside
+the extraction schema. Order prices and totals come from the inventory catalogue.
 
 Results include model, prompt version, image SHA-256, timing and provider-reported
-tokens/cost (unknown metrics are shown as unavailable). **Saved invoice extractions**
-can reopen earlier runs individually, including runs from the old comparison flow.
-JSON download includes raw extraction, validation and run metadata. Raw images remain in memory during processing
+tokens/cost (unknown metrics remain null). These remain in saved extraction JSON.
+Active image chats survive refresh in the same tab, like text chats; image previews
+are available only in the original browser session. Raw images remain in memory during processing
 and are not saved by the app; the image is sent to OpenRouter and its provider.
 
 Runs are saved separately under ignored `data/invoice_extractions/IX-<uuid>.json`.
@@ -106,19 +110,27 @@ defaults, respecting extracted brands. It normalizes unit spelling and compatibl
 quantities to catalogue stock units (e.g. 500 grams → 0.5 kg; 1 dozen eggs → 12 pieces).
 Missing weight/volume units, incompatible units, fractional counted products,
 unknown/ambiguous products and conflicting explicit pack sizes are flagged.
-Original extraction stays unchanged. Unmatched items remain visible with an explicit
-“not part of the inventory catalogue” alert; they are never added to inventory or
-silently substituted. Matching is deterministic, not fuzzy or a second LLM pass;
-handwriting accuracy and all possible semantic variants are not guaranteed.
+Original image extraction stays unchanged in its run record. Unmatched lines offer
+the three closest inventory products ranked by name/alias similarity, showing
+brand, pack size, unit, stock and price. Select a product to accept it; **Undo choice**
+restores the original line. Nothing is substituted automatically. Selections keep
+the written quantity/unit, so incompatible units still require clarification.
 
-Use **Recheck inventory & units** after editing stock/catalogue, including for older
-saved extractions. **Confirm & add to received orders** revalidates under the stock
-lock and creates a received order. Fully resolved orders reserve stock; invoices
-with any outstanding issue become received drafts marked Needs review, reserving
-nothing. Resolve drafts through the existing customer-reply flow. Empty invoices
-cannot be added. **View received order** scrolls to the saved order. Reconfirming
-the same image (even from a different old model run) returns its existing order,
-including completed/cancelled orders, without overwriting it or reserving twice.
+The itemized INR estimate uses the same Python price calculation as customer text
+orders. Unpriced/unresolved lines are excluded from a clearly labelled **Matched
+subtotal**, with their line numbers shown. The full order total appears once every
+line can be priced. Missing catalogue prices are never guessed.
+
+Chat replies can change or remove items. **Confirm order** is available only when
+all items, quantities, units, stock and prices are resolved. Confirmation rechecks
+revision, stock and prices, reserves inventory and saves a received order with a
+fixed text invoice. Changed prices require review and confirmation again. Drafts
+stay out of Owner inbox and reserve nothing. The owner upload panel and saved-run
+picker have been removed; earlier extraction files remain available through the
+compatibility APIs below. Handwriting accuracy and product equivalence still need
+human review.
+
+## Owner flow and inventory
 
 Use **Owner inbox** to inspect original messages, structured items, review
 questions, assistant replies, JSON and fulfilment status. Statuses are received,
@@ -175,6 +187,13 @@ This demo applies no additional tax or delivery charge and does not take payment
 
 API:
 
+- `POST /api/chat-images?order_id=<optional-active-draft-id>`: raw image body;
+  returns HTTP 201 with the customer draft, validation, suggestions and quote.
+- `POST /api/orders/<id>/invoice-selection`: `{ "line": 1, "sku": "campa-cola", "revision": 2 }`;
+  explicitly selects a catalogue SKU for a one-based line. Use `sku: null` to undo.
+  Only active image drafts can be edited; stale revisions are rejected.
+- `POST /api/orders/<id>/confirm`: customer confirmation also revalidates image
+  drafts and preserves selected products and the priced invoice.
 - `GET /api/invoice-extractions`, `GET /api/invoice-extractions/<id>`: saved runs.
 - `POST /api/invoice-extractions`: raw JPEG/PNG/WebP bytes; HTTP 201 with raw
   extraction and catalogue/unit validation. Only the 30B Instruct model is accepted.

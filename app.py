@@ -76,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
             parsed_url = urlparse(self.path)
             path = parsed_url.path
             length = int(self.headers.get("Content-Length", "0"))
-            if path == "/api/invoice-extractions":
+            if path in ("/api/invoice-extractions", "/api/chat-images"):
                 if not 0 < length <= invoices.MAX_IMAGE_BYTES:
                     raise ValueError("Choose a JPEG, PNG or WebP image up to 10 MB.")
                 query = parse_qs(parsed_url.query, keep_blank_values=True)
@@ -85,6 +85,8 @@ class Handler(BaseHTTPRequestHandler):
                 image = self.rfile.read(length)
                 if len(image) != length:
                     raise ValueError("The image upload was incomplete. Please upload again.")
+                if path == "/api/chat-images":
+                    return self.respond(201, invoices.start_chat_image(image, query.get("order_id", [None])[0]))
                 return self.respond(201, invoices.extract_image(image, model))
             if path == "/api/transcribe":
                 if not 0 < length <= voice.MAX_AUDIO_BYTES:
@@ -109,6 +111,9 @@ class Handler(BaseHTTPRequestHandler):
                     result = invoices.confirm_run(parts[0])
                     return self.respond(201 if result["created"] else 200, result)
             is_followup = path.startswith("/api/orders/") and path.endswith("/messages")
+            if path.startswith("/api/orders/") and path.endswith("/invoice-selection"):
+                order_id = path.removeprefix("/api/orders/").removesuffix("/invoice-selection")
+                return self.respond(200, invoices.select_chat_product(order_id, data.get("line"), data.get("sku"), data.get("revision")))
             if path in ("/api/orders", "/api/chats") or is_followup:
                 message = data.get("message", "")
                 name = data.get("customer_name", "")
