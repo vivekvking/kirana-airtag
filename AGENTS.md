@@ -17,7 +17,9 @@ examples and temporary directories for tests. Runtime data belongs under `data/`
 
 Project constraints: Python backend; JSON-file persistence; no database or login;
 open-weight models only, hosted through OpenRouter with a server-side API key.
-Use the existing checkout and UI. No OCR or external message sending is in scope.
+Use the existing checkout and UI. Owner invoice-image extraction with Qwen3 VL
+uses Qwen3 VL 30B with deterministic catalogue/unit validation and explicit owner
+confirmation into received orders. External message sending remains out of scope.
 Stock arithmetic and reservations must remain authoritative Python logic; an LLM
 must not invent stock, product variants, quantities, or automatic substitutions.
 

@@ -85,7 +85,7 @@ function switchView(view) {
     $(`#${name}-tab`).setAttribute('aria-selected', String(name === view));
   });
   $('#breadcrumb').textContent = {customer:'Customer view',owner:'Owner inbox',inventory:'Inventory'}[view];
-  showError(''); if(view === 'owner') loadOrders(); if(view === 'inventory') loadInventory();
+  showError(''); if(view === 'owner') { loadOrders(); loadInvoiceRuns(); } if(view === 'inventory') loadInventory();
 }
 function renderInbox() {
   $('#nav-count').textContent = orders.length;
@@ -95,6 +95,7 @@ function renderInbox() {
   const filter = $('#filter').value;
   const visible = orders.filter(order => filter === 'all' || (filter === 'review' ? isDraft(order) : order.status === filter));
   $('#orders').innerHTML = visible.length ? visible.map(order => `<article class="card inbox-card"><div class="inbox-title"><div><h3>${escapeHTML(order.customer_name)}${isDraft(order) ? '<span class="review-label">Waiting for customer</span>' : ''}</h3><small>${shortId(order)} · ${escapeHTML(new Date(order.created_at).toLocaleString())} · ${escapeHTML(order.language)}</small></div><label class="status-label">Status <select aria-label="Status for ${shortId(order)}" data-status="${order.id}" ${['cancelled','completed'].includes(order.status) ? 'disabled' : ''}>${['received','confirmed','packed','completed','cancelled'].map(status => `<option value="${status}" ${order.status === status ? 'selected' : ''} ${isDraft(order) && !['received','cancelled'].includes(status) ? 'disabled' : ''}>${status[0].toUpperCase()+status.slice(1)}</option>`).join('')}</select></label></div><blockquote class="original-message">${escapeHTML(order.original_message)}</blockquote>${itemTable(order)}${notes(order)}${order.customer_reply ? `<div class="notes-box"><strong>ASSISTANT REPLY</strong>${escapeHTML(order.customer_reply)}</div>` : ''}${jsonDetails(order)}<div class="order-actions"><span class="visually-small">${order.items.length} items · ${escapeHTML(order.source)}</span><div>${isDraft(order) ? `<button class="secondary" data-resume="${order.id}">Reply as customer</button>` : ''} <button class="secondary" data-download="${order.id}">Download JSON</button></div></div></article>`).join('') : '<div class="card inbox-empty"><h3>No orders here yet</h3><p>Send a shopping list from Customer view.</p></div>';
+  document.querySelectorAll('#orders .inbox-card').forEach((card, index) => card.dataset.orderId = visible[index].id);
   document.querySelectorAll('[data-download]').forEach(button => button.onclick = () => download(orders.find(order => order.id === button.dataset.download)));
   document.querySelectorAll('[data-resume]').forEach(button => button.onclick = () => { switchView('customer'); renderResult(orders.find(order => order.id === button.dataset.resume)); $('#message').value = ''; $('#message').focus(); });
   document.querySelectorAll('[data-status]').forEach(select => select.onchange = async () => {

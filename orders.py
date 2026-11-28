@@ -62,8 +62,9 @@ def process_message(message, name="", order_id=None, source="text", preview_only
             current["allocations"] = {}
         now = datetime.now(timezone.utc).isoformat()
         order = {"id": order_id or f"KR-{uuid4().hex}", "created_at": previous["created_at"] if previous else now,
+                 **({key: previous[key] for key in ("invoice_extraction_id", "invoice_image_sha256") if key in previous} if previous else {}),
                  "updated_at": now, "customer_name": previous["customer_name"] if previous else name.strip() or "Walk-in customer",
-                 "source": "web_voice" if source == "voice" else "web_demo",
+                 "source": "invoice_image" if previous and previous.get("source") == "invoice_image" else "web_voice" if source == "voice" else "web_demo",
                  "original_message": previous["original_message"] if previous else message,
                  "status": "draft" if preview_only else "received", **({"submitted":False} if preview_only else {}), "model": model, "revision": (previous.get("revision", 0) if previous else 0) + 1,
                  **current, "customer_reply": reply, "reply_source": reply_source,

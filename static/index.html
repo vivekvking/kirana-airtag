@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kirana · Order Desk</title><link rel="stylesheet" href="/style.css"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kirana · Order Desk</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/invoices.css"></head>
 <body>
 <aside class="sidebar">
   <a class="brand" href="/" aria-label="Kirana home"><span class="brand-icon">क</span> kirana<span class="brand-period">.</span></a>
@@ -28,7 +28,31 @@
     </div>
     <div class="bottom-notes"><div><span>अ</span><div><strong>Speak your language</strong><p>Multilingual messages, one clear format.</p></div></div><div><span>▥</span><div><strong>Nothing gets lost</strong><p>Original messages stay with every order.</p></div></div><div><span>✓</span><div><strong>A human stays in charge</strong><p>Unclear details are flagged for review.</p></div></div></div>
   </section>
-  <section id="owner-view" hidden><div class="page-heading"><div><div class="eyebrow">A CLEARER DAY AT THE DUKAAN</div><h1>Your order inbox<span>.</span></h1><p>Every customer message, organised and ready for your attention.</p></div><button class="secondary" id="refresh">Refresh orders</button></div><div class="stats"><div><span>Total orders</span><strong id="total-count">0</strong></div><div><span>Needs review</span><strong id="review-count">0</strong></div><div><span>Completed</span><strong id="completed-count">0</strong></div></div><div class="inbox-toolbar"><h2>Received orders</h2><label class="filter-label">Show <select id="filter"><option value="all">All orders</option><option value="review">Needs review</option><option value="received">Received</option><option value="confirmed">Confirmed</option><option value="packed">Packed</option><option value="completed">Completed</option></select></label></div><div id="orders"></div></section>
+  <section id="owner-view" hidden>
+    <div class="page-heading"><div><div class="eyebrow">A CLEARER DAY AT THE DUKAAN</div><h1>Your order inbox<span>.</span></h1><p>Every customer message, organised and ready for your attention.</p></div><button class="secondary" id="refresh">Refresh orders</button></div>
+    <section class="card invoice-desk" aria-labelledby="invoice-heading">
+      <div class="card-heading"><div><span class="square-icon orange">▤</span><h2 id="invoice-heading">Read a handwritten invoice</h2></div><span class="subtle-tag">English output</span></div>
+      <div class="invoice-workspace">
+        <form id="invoice-form">
+          <p class="invoice-intro">Upload a Hindi, English or Hinglish invoice. We’ll read its items with Qwen3 VL 30B and check their units and inventory matches.</p>
+          <label for="invoice-file">Invoice image</label><input type="file" id="invoice-file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required>
+          <p class="visually-small">JPEG, PNG or WebP · up to 10 MB. Images are sent to OpenRouter and are not saved by this app.</p>
+          <img id="invoice-preview" class="invoice-preview" alt="Selected invoice" hidden>
+          <div class="invoice-buttons"><button type="submit" class="primary" id="invoice-extract">Extract & validate items</button></div>
+          <p class="visually-small">Review the results, then confirm to add them to received orders. Unresolved items are saved as a draft without reserving stock.</p>
+          <p id="invoice-status" class="voice-status" role="status" aria-live="polite">Choose an image to begin.</p>
+          <p id="invoice-error" class="notes-box warning" role="alert" hidden></p>
+        </form>
+        <div class="invoice-output">
+          <div class="notes-box">Product names and units are checked against inventory. Normalized fields are in English; original phrases retain the source writing.</div>
+          <div id="invoice-results" class="invoice-results" aria-live="polite" aria-busy="false"><p class="invoice-empty">Your validated invoice items will appear here.</p></div>
+        </div>
+      </div>
+      <details class="invoice-history"><summary>Saved invoice extractions</summary><div class="invoice-history-toolbar"><p class="visually-small">Open an earlier extraction to review, validate or add it to received orders.</p><button type="button" class="secondary" id="invoice-refresh">Refresh runs</button></div><div id="invoice-history-list"></div></details>
+    </section>
+    <div class="stats"><div><span>Total orders</span><strong id="total-count">0</strong></div><div><span>Needs review</span><strong id="review-count">0</strong></div><div><span>Completed</span><strong id="completed-count">0</strong></div></div>
+    <div class="inbox-toolbar"><h2>Received orders</h2><label class="filter-label">Show <select id="filter"><option value="all">All orders</option><option value="review">Needs review</option><option value="received">Received</option><option value="confirmed">Confirmed</option><option value="packed">Packed</option><option value="completed">Completed</option></select></label></div><div id="orders"></div>
+  </section>
   <section id="inventory-view" hidden>
     <div class="page-heading"><div><div class="eyebrow">KNOW WHAT’S ON YOUR SHELVES</div><h1>Your inventory<span>.</span></h1><p>Browse your shelves by category, brand and type. Accepted orders automatically reduce available stock.</p></div><button class="secondary" id="refresh-inventory">Refresh inventory</button></div>
     <div class="notes-box">Milk defaults to <strong class="inline">full cream</strong>, Maggi to <strong class="inline">basic Maggi</strong>, and Campa to <strong class="inline">Campa Cola</strong>. Explicit brands, variants and sizes are respected. No silent substitutions.</div>
@@ -42,5 +66,5 @@
   </section>
   <div id="error" role="alert" hidden></div>
   <footer><span>Built for your neighbourhood kirana.</span><span id="model-label">Open-weight AI via OpenRouter</span></footer>
-</main></div><script src="/app.js"></script>
+</main></div><script src="/app.js"></script><script src="/invoices.js"></script>
 </body></html>

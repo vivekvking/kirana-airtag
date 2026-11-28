@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 output/
 .playwright-cli/
+data/invoice_extractions/

@@ -210,13 +210,13 @@ def match_product(item, products):
     return None
 
 
-def reconcile(parsed, products):
+def reconcile(parsed, products, *, matcher=match_product):
     """Authoritative stock and quantity checks. A partial draft reserves nothing."""
     result = deepcopy(parsed)
     issues = list(result["warnings"])
     allocations = {}
     for item in result["items"]:
-        product = match_product(item, products)
+        product = matcher(item, products)
         item["requested_name"] = item["name"]
         if not product:
             item.update(sku=None, availability="unmatched")

@@ -19,12 +19,42 @@ and replies with confirmation or clarification questions. The owner sees orders
 and manages inventory. Customer replies resolve the same draft, not a new order.
 
 The backend is Python, the browser uses plain HTML/CSS/JavaScript, and durable
-state is JSON in `data/`. No login, database, OCR, real WhatsApp integration, external messaging, or deployment
-has been requested. Text demo invoices with inventory prices are now in scope;
-payment collection and tax billing integrations remain out of scope.
+state is JSON in `data/`. Owner invoice-image extraction and customer text demo
+invoices with stored inventory prices are in scope. No login, database, real
+WhatsApp integration, external messaging, deployment, payment collection or tax
+billing integration has been requested.
 
 ## User requirements and accepted decisions
 
+- Owner inbox includes handwritten invoice image upload (JPEG/PNG/WebP, 10 MB)
+  using fixed Qwen3 VL 30B A3B Instruct. At the user's request, removed the model
+  selector and comparison flow; old saved runs remain accessible individually.
+- Adapted the direct multimodal extraction approach from the read-only reference
+  `D:/Projects/Invoice_pipeline/extract.ts` and PRD, using this app's schema rather
+  than the TypeScript tax-invoice schema. No changes to the reference project.
+- Hindi/English/Hinglish source invoices should yield English normalized fields;
+  source `language` and exact `original_text` retain provenance. Prices, totals,
+  buyer/seller data, invoice numbers and tax fields are outside the current model.
+- New extractions automatically receive deterministic catalogue/unit/stock
+  validation. Raw extraction remains unchanged; validation.result contains normalized
+  items, assigned catalogue SKUs, review warnings, availability and proposed allocations.
+  Only explicit owner confirmation saves a received order. Unresolved invoices
+  become received drafts with no allocations; empty invoices cannot be added.
+- Matching uses exact names/aliases and established store defaults, extracted brands
+  and explicit pack-size checks for counted SKUs. No fuzzy substitution or model-based
+  inventory decisions. Normalize unit spellings and convert g/kg, ml/L and dozen/piece;
+  flag unsupported/incompatible units, fractional counts and unknown products.
+  Missing metric units require clarification; missing counted units may use the
+  exact SKU's unit (the established store rule). No universal semantic validator.
+- Confirmation rechecks live stock under storage.LOCK, preventing overselling.
+  It deduplicates on invoice_image_sha256 in saved orders across repeated clicks,
+  uploads and older comparison runs. Existing cancelled/completed orders are returned
+  rather than reopened. Order provenance is preserved through draft follow-ups.
+- Per-run metadata includes model, prompt version, image hash/MIME/size, elapsed
+  milliseconds, provider-reported token usage/cost, output_language and explicit
+  validation_status=ready/needs_review (legacy not_validated runs can be rechecked).
+  Validation includes version, checked_at, per-line issues/corrections and result.
+  Unknown metrics remain null, not guessed. Saved confirmed runs include order_id.
 - Models must have published open weights and run through OpenRouter. One
   server-side `OPENROUTER_API_KEY` is used for text, replies, and transcription.
 - Text model: `qwen/qwen3.5-35b-a3b`, with strict JSON Schema and local validation.
@@ -79,6 +109,15 @@ payment collection and tax billing integrations remain out of scope.
 - `orders.py`: extraction → reconciliation → reply → final stock/revision check
   → atomic save. Handles multi-turn draft conversations.
 - `voice.py`: hosted Whisper client, format/size checks, transcript validation.
+- `invoices.py`: standard-library Qwen3 VL image client, same extraction schema,
+  JSON run persistence, validation/revalidation, confirmation, metrics and Python CLI.
+- `invoice_validation.py`: deterministic matching, unit normalization/conversion,
+  per-line alerts/corrections and authoritative stock reconciliation.
+- `static/invoices.js`, `static/invoices.css`: owner upload/preview, validation
+  results, explicit add-to-received action, JSON export and reopening saved runs.
+- `data/invoice_extractions/IX-<uuid>.json`: ignored extraction runs; raw images
+  and provider payloads are not persisted. Every run has a unique ID; repeated
+  uploads share an image SHA-256 for comparison without overwriting results.
 - `storage.py`: atomic JSON replacement, single-process thread lock, order reads
   and status updates.
 - `static/`: customer composer/chat, structured preview, owner inbox, inventory.
@@ -145,13 +184,29 @@ Default URL: `http://127.0.0.1:8000`. Server binds to loopback. `.env` is loaded
 startup; environment variables take precedence. Restart after config changes.
 
 Variables: `OPENROUTER_API_KEY`, optional `OPENROUTER_MODEL`, optional
-`OPENROUTER_VOICE_MODEL`, and `PORT`. Models have explicit open-weight allowlists.
+`OPENROUTER_VOICE_MODEL`, and `PORT`. Invoice images use fixed
+`qwen/qwen3-vl-30b-a3b-instruct`; legacy OPENROUTER_INVOICE_MODEL is ignored.
+Models have explicit open-weight allowlists.
 No model is downloaded locally. Customer audio/text is sent to OpenRouter and its
 provider; raw audio is not persisted by the app. Browser recordings stop after 90
 seconds. Uploads are capped at 12 MB; duration is not verified server-side.
 
 ## API
 
+- `POST /api/invoice-extractions`: raw image body; HTTP 201 saved run with validation.
+  Only 30B Instruct is accepted (legacy model query supported only for this slug). Signature and
+  10 MB size checks precede the provider call. Signature checks do not fully decode
+  or verify image integrity; malformed images can still be rejected upstream.
+- `GET /api/invoice-extractions`, `GET /api/invoice-extractions/<id>`: saved runs.
+  `/api/config` now exposes invoice model choices/default and upload size limit.
+- `POST /api/invoice-extractions/<id>/validate`: `{}` revalidates raw extraction.
+- `POST /api/invoice-extractions/<id>/confirm`: `{}` revalidates and adds one
+  received order per image hash; `{run, order, created}`, HTTP 201/200 respectively.
+- Invoice OpenRouter requests use `/api/v1/chat/completions` with base64 image_url,
+  temperature 0, 8192 maximum output tokens, JSON-object mode and the shared schema
+  in the prompt. Existing local schema checks reject malformed outputs. Deterministic
+  catalogue/unit validation follows; no second LLM pass or fallback model is used. Server
+  provider timeout is 180 seconds; browser abort is 210 seconds including upload.
 - `GET /api/config`: configuration flags/model IDs, never API keys.
 - `GET /api/orders`: newest-first list; `GET /api/orders/<id>`: one order.
 - `POST /api/chats`: message and source; confirmation-required customer draft.
@@ -178,7 +233,23 @@ seconds. Uploads are capped at 12 MB; duration is not verified server-side.
 ## Verification and remaining limits
 
 - 45 automated tests passed after concise-chat changes on 2026-11-28. JavaScript
-  syntax checking passed. Providers are mocked in the automated suite.
+  syntax checking passed. These are the upstream author's recorded results, not a
+  rerun after the local merge. Providers are mocked in the automated suite.
+- Latest validation/confirmation and fixed-30B changes: no automated tests, live
+  provider checks or browser confirmation actions run, per the user's hackathon
+  instruction to skip tests. Existing invoice fixtures/assertions updated for the
+  new 30B/validated result behavior but not executed. Historical results below
+  predate these changes. Basic deterministic matching may require owner aliases
+  for unfamiliar wording; it is not proof of handwriting/translation accuracy.
+- New invoice feature: 46 automated tests passed (33 existing + 13 new) using
+  temporary storage, synthetic image bytes and mocked providers. Both JavaScript
+  files passed `node --check`; CLI help ran. These ran before the user requested
+  no further tests for the hackathon. No live Qwen3 VL or browser extraction QA
+  was run; Hindi/Hinglish handwriting accuracy and live provider JSON-mode
+  support still need the user's local testing. Do not rank model accuracy based
+  on mocked tests or latency. Existing historical checks below concern prior flows.
+- 33 automated tests passed in the final verification on 2026-11-28, including
+  existing category/variant extension tests. JavaScript syntax checking passed.
 - Live Qwen tests passed using temporary storage: milk/Maggi/Campa canonical
   defaults; toned milk preserved; unclear twin-pack count prompted a question;
   unavailable coriander reported; follow-up removed coriander and resolved Maggi
@@ -257,7 +328,6 @@ Category spelling/case is owner-controlled. Empty standalone categories are not
 stored. Pack size is descriptive; stock unit remains the authoritative unit and
 existing semantic model-matching limits apply.
 
-
 ### 2026-11-28 — chat-first ordering, voice bubbles, confirmation and text invoice
 
 Replaced the customer form/name/samples with a WhatsApp-like chat and compact text/
@@ -318,7 +388,6 @@ potatoes. Remove them and continue?" No new voice or browser capture checks ran.
 The local app was restarted to load the changes.
 Existing chat history is preserved; new reply behavior applies to future messages.
 
-
 ### 2026-11-28 — broader demo inventory
 
 Added 43 requested products to data/catalog.examples.json and imported them into
@@ -338,3 +407,65 @@ price, pack-specification, or browser checks ran for this data expansion. New
 installations can import the expanded examples with Add demo examples; repeated
 imports retain existing stock. Existing conversations retain their history and
 need a new message to re-evaluate newly available products.
+
+### 2026-11-28 — owner handwritten invoice extraction
+
+Implemented a Python direct-image extraction flow based on the TypeScript
+Invoice_pipeline reference, adapted to the existing Kirana extraction schema.
+Added selectable Qwen3 VL 8B/30B/235B Instruct models and same-image comparison
+inside Owner inbox per user steering, with persisted runs, original source
+phrases, English normalized output, timing/tokens/reported cost, and JSON export.
+Added raw-image API routes/config, a Python CLI, ignored run storage and an optional
+invoice default model variable. Images are not saved; extraction never writes
+orders or stock. Validation beyond mechanical boundary checks remains deferred.
+Updated AGENTS.md to reflect the user's newly authorized image-extraction scope.
+
+Affected invoices.py, app.py, static/index.html, static/app.js, new static/invoices.js
+and static/invoices.css, tests/test_invoices.py, .env.example, .gitignore and docs.
+Validation: 46 mocked tests and JS syntax checks passed before the user asked to
+skip further testing; no live-provider or browser-extraction checks performed.
+At the user's request, reused the reference project's OpenRouter key in this
+checkout's ignored .env without displaying it. Local launch requested; no push.
+
+### 2026-11-28 — invoice validation, received orders and fixed 30B
+
+Added deterministic catalogue/unit validation after extraction and a recheck action
+for older runs. Normalizes compatible quantities into stock units, retains original
+extraction, and alerts on unknown products, unclear/incompatible units or stock.
+Added owner confirmation into received orders, current-stock recheck under lock,
+same-image duplicate protection, draft/no-reservation handling for unresolved items,
+and links back to received orders. Preserved invoice provenance across follow-ups.
+Fixed new image extraction to Qwen3 VL 30B; removed selection/comparison UI and CLI
+model option. Kept legacy saved extractions. No extra validation LLM calls.
+
+Affected invoice_validation.py, invoices.py, inventory.py, orders.py, app.py,
+static/invoices.js, static/invoices.css, static/index.html, static/app.js,
+tests/test_invoices.py, .env.example, AGENTS.md and docs. Existing tests were
+adapted but not executed; skipped tests and live/browser confirmation per user
+instruction. Restart local server for these backend changes. Nothing pushed.
+
+### 2026-11-28 — integrate latest upstream customer chat/voice work
+
+Fast-forwarded main from 1686d52 to origin/main 702fdf3 (customer chat/voice,
+explicit customer confirmation, inventory prices and demo text invoices), then
+reapplied the uncommitted owner invoice work. Resolved content conflicts in app.py,
+README.md and these notes by retaining both feature sets. Preserved customer chat
+routes/confirm_order imports, owner extraction/validation/confirmation routes,
+invoice provenance, the catalogue matcher hook and owner UI integration. Incoming
+catalogue, inventory, order data and upstream tests were retained as fetched.
+
+Local work remains uncommitted; recovery stash named
+codex/pre-pull-invoice-work-2026-11-28 is retained. No push. Inspected the combined
+routes, matching/reservation logic and frontend integration and checked for
+conflict markers/unmerged entries. No automated or live-provider tests run, per
+the user's hackathon preference. Restarted the existing local server to load the
+merged backend; invoice and chat flows still require the user's manual testing.
+
+### 2026-11-28 — prepare owner invoice changes for repository publication
+
+At the user's request, prepared the owner invoice extraction, catalogue/unit
+validation, received-order confirmation and fixed-30B UI changes for commit/push.
+Integrated the additional upstream inventory commit f52d493 and preserved both
+change histories when resolving the notes conflict. Existing expanded inventory
+and customer chat/voice behavior remain intact. Credentials, logs and extraction
+runtime files are excluded. No new tests run, following the user's preference.

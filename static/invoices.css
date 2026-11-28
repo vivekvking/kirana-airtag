@@ -1,0 +1,28 @@
+.invoice-desk{margin-bottom:30px}
+.invoice-workspace{display:grid;grid-template-columns:minmax(240px,310px) minmax(0,1fr)}
+.invoice-workspace form{border-right:1px solid var(--line);min-width:0}
+.invoice-intro{font-size:14px;line-height:1.8;color:#718175;margin:0 0 20px}
+.invoice-workspace input[type=file]{font-size:12px;margin-bottom:0;padding:12px 8px}
+.invoice-workspace select{display:block;width:100%;margin:10px 0 18px}
+.invoice-preview{display:block;width:100%;max-height:260px;object-fit:contain;margin:18px 0;border:1px solid var(--line);border-radius:7px;background:#f7f9f8}
+.invoice-buttons{display:flex;flex-direction:column;gap:10px}
+.invoice-output{padding:20px;min-width:0}
+.invoice-output>.notes-box{margin-top:0}
+.invoice-results{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.invoice-run{min-width:0;border:1px solid var(--line);border-radius:8px;padding:16px;background:#fff;overflow-wrap:anywhere}
+.invoice-run h3{font-size:15px;margin:0 0 8px}
+.invoice-run .item-list td{font-size:13px;padding:10px 0}
+.invoice-run .item-list td:last-child{padding-left:8px}
+.invoice-run .json-details pre{max-height:350px}
+.invoice-metrics{font-size:12px;line-height:1.8;color:#52734f}
+.invoice-run>.visually-small{line-height:1.8}
+.invoice-empty{padding:35px 10px;color:#879584;text-align:center;font-size:14px;line-height:1.8}
+.invoice-history{border-top:1px solid var(--line);padding:20px 24px}
+.invoice-history summary{font-size:14px;font-weight:600;cursor:pointer}
+.invoice-history-toolbar{display:flex;justify-content:space-between;gap:16px;align-items:center;margin:12px 0}
+.invoice-history-row{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0;margin:0;font-size:13px;font-weight:400;line-height:1.8;cursor:pointer}
+.invoice-history-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.invoice-history-row small{color:#879584}
+.invoice-results>.notes-box{grid-column:1/-1}
+@media(max-width:1100px){.invoice-workspace{grid-template-columns:1fr}.invoice-workspace form{border-right:0;border-bottom:1px solid var(--line)}.invoice-preview{max-height:220px}.invoice-buttons{flex-direction:row;flex-wrap:wrap}.invoice-buttons .primary{width:auto;flex:1}.invoice-workspace select{max-width:320px}}
+@media(max-width:600px){.invoice-output{padding:15px}.invoice-history{padding:18px 15px}.invoice-history-toolbar{align-items:flex-start;flex-direction:column}.invoice-results{grid-template-columns:1fr}.invoice-buttons{flex-direction:column}.invoice-buttons .primary{width:100%}}

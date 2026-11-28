@@ -2,7 +2,8 @@
 
 A local Python demo for typed or spoken grocery orders, inventory matching,
 customer clarification conversations, and a store-owner inbox. All durable state
-is JSON. No authentication, database, OCR, or actual WhatsApp sending. Text invoices use stored demo/store prices.
+is JSON. Includes owner invoice-image extraction. No authentication, database,
+or actual WhatsApp sending. Customer text invoices use stored demo/store prices.
 
 Read [PROJECT_NOTES.md](PROJECT_NOTES.md) for current decisions and limitations.
 **Every coding agent must read and update that file when making changes**;
@@ -77,6 +78,48 @@ No speech model guarantees perfect product-name or quantity recognition.
 
 ## Owner flow and inventory
 
+At the top of **Owner inbox**, use **Read a handwritten invoice** to upload a
+JPEG, PNG or WebP (up to 10 MB) and press **Extract & validate items**. Images use
+[Qwen3 VL 30B A3B Instruct](https://openrouter.ai/qwen/qwen3-vl-30b-a3b-instruct)
+through the existing server-side `OPENROUTER_API_KEY`. Model selection and comparison
+have been removed. Each request can take up to three minutes. The legacy
+`OPENROUTER_INVOICE_MODEL` variable is ignored; this flow always defaults to 30B.
+No Gemini dependency. The Python CLI is also available:
+`python invoices.py path/to/invoice.jpg`. It prints and saves the same run as the UI.
+
+Hindi, English and Hinglish invoice lines map into the existing extraction schema:
+`language`, `items` (`name`, `original_text`, `quantity`, `unit`, `brand`, `notes`,
+`sku`), `delivery_notes`, and `warnings`. Normalized fields are requested in English;
+`language` identifies the source language and `original_text` preserves the written
+phrase. Raw extracted `sku` stays null; validation assigns only catalogue SKUs. Bill numbers,
+GST, prices, buyer/seller fields and totals are outside this app's current model.
+
+Results include model, prompt version, image SHA-256, timing and provider-reported
+tokens/cost (unknown metrics are shown as unavailable). **Saved invoice extractions**
+can reopen earlier runs individually, including runs from the old comparison flow.
+JSON download includes raw extraction, validation and run metadata. Raw images remain in memory during processing
+and are not saved by the app; the image is sent to OpenRouter and its provider.
+
+Runs are saved separately under ignored `data/invoice_extractions/IX-<uuid>.json`.
+Extraction automatically checks exact catalogue names/aliases and existing store
+defaults, respecting extracted brands. It normalizes unit spelling and compatible
+quantities to catalogue stock units (e.g. 500 grams → 0.5 kg; 1 dozen eggs → 12 pieces).
+Missing weight/volume units, incompatible units, fractional counted products,
+unknown/ambiguous products and conflicting explicit pack sizes are flagged.
+Original extraction stays unchanged. Unmatched items remain visible with an explicit
+“not part of the inventory catalogue” alert; they are never added to inventory or
+silently substituted. Matching is deterministic, not fuzzy or a second LLM pass;
+handwriting accuracy and all possible semantic variants are not guaranteed.
+
+Use **Recheck inventory & units** after editing stock/catalogue, including for older
+saved extractions. **Confirm & add to received orders** revalidates under the stock
+lock and creates a received order. Fully resolved orders reserve stock; invoices
+with any outstanding issue become received drafts marked Needs review, reserving
+nothing. Resolve drafts through the existing customer-reply flow. Empty invoices
+cannot be added. **View received order** scrolls to the saved order. Reconfirming
+the same image (even from a different old model run) returns its existing order,
+including completed/cancelled orders, without overwriting it or reserving twice.
+
 Use **Owner inbox** to inspect original messages, structured items, review
 questions, assistant replies, JSON and fulfilment status. Statuses are received,
 confirmed, packed, completed and cancelled. Drafts cannot move to fulfilment
@@ -132,6 +175,14 @@ This demo applies no additional tax or delivery charge and does not take payment
 
 API:
 
+- `GET /api/invoice-extractions`, `GET /api/invoice-extractions/<id>`: saved runs.
+- `POST /api/invoice-extractions`: raw JPEG/PNG/WebP bytes; HTTP 201 with raw
+  extraction and catalogue/unit validation. Only the 30B Instruct model is accepted.
+  `/api/config` includes `invoice_model` and `invoice_max_bytes` (legacy model-list
+  field now contains 30B only).
+- `POST /api/invoice-extractions/<id>/validate`: `{}`; revalidate against live stock.
+- `POST /api/invoice-extractions/<id>/confirm`: `{}`; returns `{run, order, created}`,
+  HTTP 201 for a new received order, HTTP 200 for the already-added image.
 - `GET /api/config`, `GET /api/orders`, `GET /api/orders/<id>`
 - `POST /api/chats`: `{ "message": "1 Campa", "source": "text" }` starts a confirmation-required draft.
 - `POST /api/orders/<id>/confirm`: `{ "revision": 1 }` confirms the current preview; safe to retry.
@@ -153,6 +204,7 @@ API:
 ```bash
 python3 -m unittest discover -s tests -v
 node --check static/app.js
+node --check static/invoices.js
 ```
 
 Tests use mocked providers and temporary files. Live-provider and browser results

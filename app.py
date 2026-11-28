@@ -7,6 +7,7 @@ from urllib.parse import urlparse, parse_qs
 
 from parser import DEFAULT_MODEL, ExtractionError
 import inventory
+import invoices
 from orders import process_message, confirm_order, ConflictError, NoOrderError
 import storage
 import voice
@@ -41,7 +42,13 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/config":
                 return self.respond(200, {"configured": bool(os.environ.get("OPENROUTER_API_KEY", "").strip()),
                                           "model": os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL,
-                                          "voice_configured": voice.configured(), "voice_model": voice.model_name()})
+                                          "voice_configured": voice.configured(), "voice_model": voice.model_name(),
+                                          "invoice_models": [{"id": key, "label": label} for key, label in invoices.MODELS.items()],
+                                          "invoice_model": invoices.model_name(), "invoice_max_bytes": invoices.MAX_IMAGE_BYTES})
+            if path == "/api/invoice-extractions":
+                return self.respond(200, invoices.list_runs())
+            if path.startswith("/api/invoice-extractions/"):
+                return self.respond(200, invoices.read_run(path.removeprefix("/api/invoice-extractions/")))
             if path == "/api/orders":
                 return self.respond(200, storage.list_orders())
             if path == "/api/inventory":
@@ -50,12 +57,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, storage.read_order(path.removeprefix("/api/orders/")))
             files = {"/": ("index.html", "text/html; charset=utf-8"),
                      "/style.css": ("style.css", "text/css; charset=utf-8"),
-                     "/app.js": ("app.js", "text/javascript; charset=utf-8")}
+                     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+                     "/invoices.js": ("invoices.js", "text/javascript; charset=utf-8"),
+                     "/invoices.css": ("invoices.css", "text/css; charset=utf-8")}
             if path in files:
                 name, content_type = files[path]
                 return self.respond(200, (ROOT / "static" / name).read_bytes(), content_type)
             self.respond(404, {"error": "Not found."})
-        except (OSError, ValueError, KeyError):
+        except FileNotFoundError:
+            self.respond(404, {"error": "Record not found."})
+        except ValueError as exc:
+            self.respond(400, {"error": str(exc)})
+        except (OSError, KeyError):
             self.respond(500, {"error": "Could not read local data. Check the server and data/orders files."})
 
     def do_POST(self):
@@ -63,6 +76,16 @@ class Handler(BaseHTTPRequestHandler):
             parsed_url = urlparse(self.path)
             path = parsed_url.path
             length = int(self.headers.get("Content-Length", "0"))
+            if path == "/api/invoice-extractions":
+                if not 0 < length <= invoices.MAX_IMAGE_BYTES:
+                    raise ValueError("Choose a JPEG, PNG or WebP image up to 10 MB.")
+                query = parse_qs(parsed_url.query, keep_blank_values=True)
+                model = query.get("model", [None])[0]
+                # Validate the actual bytes in invoices.py, regardless of MIME header.
+                image = self.rfile.read(length)
+                if len(image) != length:
+                    raise ValueError("The image upload was incomplete. Please upload again.")
+                return self.respond(201, invoices.extract_image(image, model))
             if path == "/api/transcribe":
                 if not 0 < length <= voice.MAX_AUDIO_BYTES:
                     raise ValueError("Upload an audio clip under 12 MB and 90 seconds.")
@@ -78,6 +101,13 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
                 raise ValueError("Provide a JSON object.")
+            if path.startswith("/api/invoice-extractions/"):
+                parts = path.removeprefix("/api/invoice-extractions/").split("/")
+                if len(parts) == 2 and parts[1] == "validate":
+                    return self.respond(200, invoices.validate_run(parts[0]))
+                if len(parts) == 2 and parts[1] == "confirm":
+                    result = invoices.confirm_run(parts[0])
+                    return self.respond(201 if result["created"] else 200, result)
             is_followup = path.startswith("/api/orders/") and path.endswith("/messages")
             if path in ("/api/orders", "/api/chats") or is_followup:
                 message = data.get("message", "")
