@@ -1,0 +1,213 @@
+[
+  {
+    "sku": "milk-full-cream",
+    "name": "Full Cream Milk",
+    "brand": "Amul",
+    "unit": "L",
+    "stock": 20,
+    "aliases": [
+      "milk",
+      "doodh",
+      "दूध",
+      "full cream milk",
+      "full cream doodh"
+    ],
+    "description": "Store default milk; sold per litre. Generic milk means full cream, never toned.",
+    "category": "Dairy & bread",
+    "variant": "Full cream"
+  },
+  {
+    "sku": "milk-toned",
+    "name": "Toned Milk",
+    "brand": "Amul",
+    "unit": "L",
+    "stock": 12,
+    "aliases": [
+      "toned milk",
+      "toned doodh",
+      "टोंड दूध"
+    ],
+    "description": "Explicitly requested toned milk; sold per litre.",
+    "category": "Dairy & bread",
+    "variant": "Toned"
+  },
+  {
+    "sku": "maggi-basic",
+    "name": "Maggi Masala Noodles",
+    "brand": "Maggi",
+    "unit": "packet",
+    "stock": 30,
+    "aliases": [
+      "maggi",
+      "maggie",
+      "मैगी",
+      "basic maggi"
+    ],
+    "description": "Basic single packet, 70 g. Generic Maggi means this product. Never switch to another flavour or brand.",
+    "category": "Noodles & snacks",
+    "variant": "Masala · 70 g"
+  },
+  {
+    "sku": "campa-cola",
+    "name": "Campa Cola",
+    "brand": "Campa",
+    "unit": "bottle",
+    "stock": 10,
+    "aliases": [
+      "campa",
+      "campa cola",
+      "कैंपा",
+      "कैम्पा"
+    ],
+    "description": "Store default 500 ml bottle. Generic Campa means this Campa Cola bottle.",
+    "category": "Beverages",
+    "variant": "Cola · 500 ml"
+  },
+  {
+    "sku": "atta",
+    "name": "Wheat Flour (Atta)",
+    "brand": null,
+    "unit": "kg",
+    "stock": 40,
+    "aliases": [
+      "atta",
+      "aata",
+      "आटा",
+      "wheat flour"
+    ],
+    "description": "Loose wheat flour, per kg.",
+    "category": "Grains & staples",
+    "variant": "Wheat flour"
+  },
+  {
+    "sku": "sugar",
+    "name": "Sugar",
+    "brand": null,
+    "unit": "kg",
+    "stock": 15,
+    "aliases": [
+      "sugar",
+      "cheeni",
+      "chini",
+      "चीनी"
+    ],
+    "description": "Loose sugar, per kg.",
+    "category": "Grains & staples",
+    "variant": "Regular"
+  },
+  {
+    "sku": "rice",
+    "name": "Rice",
+    "brand": null,
+    "unit": "kg",
+    "stock": 25,
+    "aliases": [
+      "rice",
+      "chawal",
+      "चावल"
+    ],
+    "description": "Store default regular rice, per kg; not basmati.",
+    "category": "Grains & staples",
+    "variant": "Regular"
+  },
+  {
+    "sku": "toor-dal",
+    "name": "Toor Dal",
+    "brand": null,
+    "unit": "kg",
+    "stock": 8,
+    "aliases": [
+      "toor dal",
+      "arhar dal",
+      "तूर दाल",
+      "अरहर दाल"
+    ],
+    "description": "Toor/arhar dal, per kg; ask for dal type if unspecified.",
+    "category": "Pulses",
+    "variant": "Toor / arhar"
+  },
+  {
+    "sku": "eggs",
+    "name": "Eggs",
+    "brand": null,
+    "unit": "piece",
+    "stock": 36,
+    "aliases": [
+      "egg",
+      "eggs",
+      "anda",
+      "ande",
+      "अंडे"
+    ],
+    "description": "Regular eggs, sold individually; 1 dozen = 12 eggs.",
+    "category": "Eggs",
+    "variant": "Regular"
+  },
+  {
+    "sku": "coriander",
+    "name": "Fresh Coriander",
+    "brand": null,
+    "unit": "bunch",
+    "stock": 0,
+    "aliases": [
+      "coriander",
+      "dhaniya",
+      "धनिया"
+    ],
+    "description": "Fresh coriander bunch. Initially out of stock for the demo.",
+    "category": "Vegetables & herbs",
+    "variant": "Fresh"
+  },
+  {
+    "sku": "mother-dairy-low-fat",
+    "name": "Mother Dairy Low-fat Milk",
+    "brand": "Mother Dairy",
+    "variant": "Low-fat",
+    "category": "Dairy & bread",
+    "unit": "L",
+    "stock": 12,
+    "aliases": [
+      "mother dairy low-fat milk"
+    ],
+    "description": "Demo example stock. Adjust to match your shelves."
+  },
+  {
+    "sku": "mother-dairy-high-fat",
+    "name": "Mother Dairy High-fat Milk",
+    "brand": "Mother Dairy",
+    "variant": "High-fat",
+    "category": "Dairy & bread",
+    "unit": "L",
+    "stock": 10,
+    "aliases": [
+      "mother dairy high-fat milk"
+    ],
+    "description": "Demo example stock. Adjust to match your shelves."
+  },
+  {
+    "sku": "bread-whole-wheat",
+    "name": "Whole Wheat Bread",
+    "brand": "Demo Bakery",
+    "variant": "Whole wheat · 400 g",
+    "category": "Dairy & bread",
+    "unit": "packet",
+    "stock": 8,
+    "aliases": [
+      "whole wheat bread"
+    ],
+    "description": "Demo example stock. Adjust to match your shelves."
+  },
+  {
+    "sku": "amul-butter",
+    "name": "Amul Butter",
+    "brand": "Amul",
+    "variant": "Salted · 100 g",
+    "category": "Dairy & bread",
+    "unit": "packet",
+    "stock": 6,
+    "aliases": [
+      "amul butter"
+    ],
+    "description": "Demo example stock. Adjust to match your shelves."
+  }
+]

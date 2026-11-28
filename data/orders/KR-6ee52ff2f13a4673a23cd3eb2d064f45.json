@@ -1,0 +1,68 @@
+{
+  "id": "KR-6ee52ff2f13a4673a23cd3eb2d064f45",
+  "created_at": "2026-11-28T07:15:21.482439+00:00",
+  "customer_name": "vivek",
+  "source": "web_demo",
+  "original_message": "bhaiya 4 maggi, 2 chips, 1 litre dudh aur 1 litre campa,\n\n3kg aaloo, 2 kg pyaaj",
+  "status": "received",
+  "model": "qwen/qwen3.5-35b-a3b",
+  "needs_review": true,
+  "language": "en",
+  "items": [
+    {
+      "name": "Maggi Noodles",
+      "original_text": "4 maggi",
+      "quantity": 4,
+      "unit": "packet",
+      "brand": null,
+      "notes": "Brand not specified"
+    },
+    {
+      "name": "Chips",
+      "original_text": "2 chips",
+      "quantity": 2,
+      "unit": "packet",
+      "brand": null,
+      "notes": "Brand and flavor not specified"
+    },
+    {
+      "name": "Milk",
+      "original_text": "1 litre dudh",
+      "quantity": 1,
+      "unit": "L",
+      "brand": null,
+      "notes": "Type of milk (e.g., toned, full cream) not specified"
+    },
+    {
+      "name": "Camp",
+      "original_text": "1 litre campa",
+      "quantity": 1,
+      "unit": "L",
+      "brand": "Camp",
+      "notes": "Product type (likely Campa Cola) inferred from brand name"
+    },
+    {
+      "name": "Potatoes",
+      "original_text": "3kg aaloo",
+      "quantity": 3,
+      "unit": "kg",
+      "brand": null,
+      "notes": "Variety not specified"
+    },
+    {
+      "name": "Onions",
+      "original_text": "2 kg pyaaj",
+      "quantity": 2,
+      "unit": "kg",
+      "brand": null,
+      "notes": "Variety not specified"
+    }
+  ],
+  "delivery_notes": "None",
+  "warnings": [
+    "Item 'chips' is generic; brand and flavor are missing.",
+    "Item 'maggi' is generic; specific variety (e.g., Masala, Curry) is missing.",
+    "Item 'campa' is a brand name; product type (likely soft drink) inferred but not explicitly stated as 'Campa Cola'.",
+    "Item 'dudh' (milk) is generic; fat content or type is missing."
+  ]
+}
